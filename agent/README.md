@@ -291,6 +291,11 @@ avm start
 оба сетевых имени: `avm` и `avm-host`. Очистка не зависит от выполнения shell-trap
 launcher, поэтому оставшийся alias хоста не блокирует следующий запуск.
 
+В закреплённом nixpkgs `sing-box` 1.14.4 с Go 1.27.4 не собирается:
+cgo отклоняет `-l:libcronet.a`. `agent/network.nix` разрешает только этот флаг
+и только для `sing-box` в AVM. Удалить override, когда пакет из nixpkgs
+будет собираться без него.
+
 Изолированная проверка без остановки рабочей VM: `python3 agent/check-network.py`.
 Она собирает сетевой launcher из закреплённого nixpkgs и запускает его в новых
 user/mount/network namespaces с виртуальным DHCP-роутером. Гостевой TAP заменён

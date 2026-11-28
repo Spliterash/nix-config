@@ -109,7 +109,13 @@ in
       iproute2
       jq
       nftables
-      sing-box
+      # Go 1.27 отклоняет флаг статической линковки Cronet (-l:libcronet.a).
+      # Заменить весь блок на `sing-box`, когда пин nixpkgs будет включать фикс 92b03f1f2bd6.
+      (sing-box.overrideAttrs (old: {
+        env = old.env // {
+          CGO_LDFLAGS_ALLOW = "-l:libcronet[.]a";
+        };
+      }))
       systemd
       util-linux
       procps
