@@ -8,5 +8,6 @@
     ./kwin.nix
     ./apps-config.nix
     ./panels.nix
+    ./emojipick.nix
   ];
 }

@@ -21,6 +21,10 @@ nh os switch ~/config
 Donut добавлен в `environment.systemPackages` из приложения `release-start`
 flake `donutbrowser`; команда запуска — `donut-release-start`.
 
+`Meta+.` открывает EmojiPick (`guitaripod/emojipick`) вместо штатного Emoji Selector.
+Home Manager скрывает старый ярлык и отключает его хоткеи без пересборки Plasma.
+После применения конфигурации перезайди в Plasma, чтобы она перечитала хоткеи.
+
 Штатный пакет Spectacle собирается с английской и русской моделями OCR.
 Оба языка включены через `common/home/plasma/apps-config.nix`; QR-коды
 распознаются автоматически в окне просмотра снимка.
