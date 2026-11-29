@@ -298,6 +298,5 @@ in
     xdg.configFile."shell/".source = lib.mkForce ../common/home/shell/scripts;
     #! compaudit обходит все completion-каталоги в /nix/store, а он на общей FS
     programs.zsh.completionInit = "autoload -U compinit && compinit -C";
-    home.packages = [ orca ];
   };
 }

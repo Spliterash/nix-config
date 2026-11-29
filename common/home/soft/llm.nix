@@ -10,8 +10,7 @@ in
     llm.openspecui
     llm.opencode
     llm.omp
+    llm.orca
     pkgs.bubblewrap
-    # Чтобы не ломались плагины
-    (llm.pi.override { useBun = false; })
   ];
 }
