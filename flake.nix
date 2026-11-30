@@ -57,6 +57,10 @@
       url = "file+https://nix-obtainium.invalid/github/FreesmTeam/FreesmLauncher?asset=FreesmLauncher-Linux-Qt6-Portable-*.tar.gz";
       flake = false;
     };
+    taskexplorer = {
+      url = "file+https://nix-obtainium.invalid/github/DavidXanatos/TaskExplorer?asset=TaskExplorer-*-linux-x86_64.tar.gz";
+      flake = false;
+    };
   };
 
   outputs =
