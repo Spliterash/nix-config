@@ -85,7 +85,10 @@ sshu() {
 }
 # ssh (c)onnect
 sshc() {
-    ssh "$@"
+    local service=org.keepassxc.KeePassXC.MainWindow object=/org/freedesktop/secrets
+    busctl --user --timeout=infinity --quiet call "$service" "$object" org.freedesktop.Secret.Service SearchItems 'a{ss}' 1 application sshc &&
+        [[ $(busctl --user get-property "$service" "$object/aliases/default" org.freedesktop.Secret.Collection Locked) == 'b false' ]] &&
+        ssh "$@"
 }
 _sshc() {
     local -a hosts
