@@ -1,6 +1,7 @@
 { pkgs, ... }: {
   home.packages = with pkgs; [
     ffmpeg-full
+    (callPackage ../../packages/ffmp4/gui.nix { })
   ];
   programs = {
     obs-studio = {

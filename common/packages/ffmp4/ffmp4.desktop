@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Service
+MimeType=video/*;
+Actions=ffmp4;
+X-KDE-Protocol=file
+X-KDE-RequiredNumberOfUrls=1
+X-KDE-Priority=TopLevel
+
+[Desktop Action ffmp4]
+Name=Convert to MP4…
+Name[ru]=Сконвертировать в MP4…
+Icon=video-x-generic
+Exec=@out@/bin/ffmp4-gui %f
