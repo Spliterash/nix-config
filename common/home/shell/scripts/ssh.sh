@@ -83,12 +83,15 @@ sshu() {
     done
     (( found )) || echo "Nothing to unmount"
 }
-# ssh (c)onnect
-sshc() {
+_ssh_unlock() {
     local service=org.keepassxc.KeePassXC.MainWindow object=/org/freedesktop/secrets
     busctl --user --timeout=infinity --quiet call "$service" "$object" org.freedesktop.Secret.Service SearchItems 'a{ss}' 1 application sshc &&
-        [[ $(busctl --user get-property "$service" "$object/aliases/default" org.freedesktop.Secret.Collection Locked) == 'b false' ]] &&
-        ssh "$@"
+        [[ $(busctl --user get-property "$service" "$object/aliases/default" org.freedesktop.Secret.Collection Locked) == 'b false' ]]
+}
+
+# ssh (c)onnect
+sshc() {
+    _ssh_unlock && ssh "$@"
 }
 _sshc() {
     local -a hosts
@@ -99,33 +102,39 @@ _sshc() {
 compdef _sshc sshc
 
 # ssh (i)nit — завести новый сервер «под ключ»:
-#?   sshi user@ip <name> [key]
-#?   1) копирует публичный ключ на сервер (ssh-copy-id, спросит пароль сервера),
-#?   2) дописывает Host в ~/.ssh/config,
+#?   sshi [--auth-key SHA256:...] user@ip <name> [SHA256:...]
+#?   1) разблокирует KeePassXC и копирует выбранный публичный ключ из ssh-agent,
+#?   2) сохраняет публичный ключ и дописывает Host в ~/.ssh/config,
 #?   3) опционально отключает парольный вход на сервере (спросит подтверждение).
-#? key — имя ключа в ~/.ssh (по умолчанию id_rsa).
+#? Если в агенте несколько ключей и отпечаток не задан, открывает fzf.
+#? Установка: один вход по паролю либо по уже разрешённому ключу --auth-key.
 sshi() {
     emulate -L zsh
-    local target=$1 name=$2 key=${3:-id_rsa}
-    if [[ -z $target || -z $name ]]; then
-        echo "usage: sshi user@ip <name> [key]" >&2
+    local auth_key
+    if [[ $1 == --auth-key && -n $2 ]]; then
+        auth_key=$2
+        shift 2
+    fi
+    local target=$1 name=$2 fingerprint=$3
+    if [[ -z $target || -z $name || $# -gt 3 ]]; then
+        echo 'usage: sshi [--auth-key SHA256:...] user@ip <name> [SHA256:...]' >&2
         return 1
     fi
     local user=${target%@*} ip=${target##*@}
-    if [[ $target != *@* || -z $user || -z $ip ]]; then
+    if [[ $target != *@* || -z $user || -z $ip || $user == -* || $ip == -* ||
+          $user == *[^a-zA-Z0-9_.-]* || $ip == *[^a-zA-Z0-9_.:-]* ]]; then
         echo "sshi: первый аргумент должен быть в формате user@ip" >&2
         return 1
     fi
 
-    local priv="$HOME/.ssh/$key" pub="$HOME/.ssh/$key.pub"
-    if [[ ! -f $priv || ! -f $pub ]]; then
-        echo "sshi: нет ключа $priv(.pub). Создай: ssh-keygen -t ed25519 -f $priv" >&2
+    if [[ $name == -* || $name == *[^a-zA-Z0-9_.-]* ]]; then
+        echo 'sshi: недопустимое имя Host' >&2
         return 1
     fi
 
     local cfg="$HOME/.ssh/config"
-    [[ -d "$HOME/.ssh" ]] || { mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"; }
-    [[ -f $cfg ]] || { touch "$cfg" && chmod 600 "$cfg"; }
+    [[ -d "$HOME/.ssh" ]] || { mkdir -m 700 -p "$HOME/.ssh" || return 1; }
+    [[ -f $cfg ]] || { (umask 077; touch "$cfg") || return 1; }
     if awk -v n="$name" '
         tolower($1)=="host" { for (i=2;i<=NF;i++) if ($i==n) { found=1; exit } }
         END { exit !found }
@@ -134,16 +143,78 @@ sshi() {
         return 1
     fi
 
-    echo ":: 1/3 копирую ключ $key.pub на $target (введи пароль сервера)"
-    ssh-copy-id -i "$pub" "$target" || { echo "sshi: ssh-copy-id не сработал" >&2; return 1; }
+    _ssh_unlock || { echo 'sshi: KeePassXC не разблокирован' >&2; return 1; }
+    local identities identity details
+    local -a choices
+    local -A keys
+    identities=$(ssh-add -L) || { echo 'sshi: нет ключей в ssh-agent; проверь SSH_AUTH_SOCK и настройку записи KeePassXC' >&2; return 1; }
+    for identity in "${(@f)identities}"; do
+        [[ ${identity%% *} == *-cert-v01@openssh.com ]] && continue
+        details=$(ssh-keygen -l -E sha256 -f /dev/stdin <<< "$identity") || return 1
+        keys[${${(s: :)details}[2]}]=$identity
+        choices+=("$details")
+    done
+    if (( ! $#choices )); then
+        echo 'sshi: в ssh-agent нет ключей, только сертификаты' >&2
+        return 1
+    fi
+    if [[ -z $fingerprint ]]; then
+        if (( $#choices == 1 )); then
+            details=$choices[1]
+        else
+            details=$(printf '%s\n' "${choices[@]}" | fzf --no-multi --prompt='SSH key> ') || return 1
+        fi
+        fingerprint=${${(s: :)details}[2]}
+    fi
+    if [[ -z ${keys[$fingerprint]} ]]; then
+        echo "sshi: ключ $fingerprint не найден в ssh-agent" >&2
+        return 1
+    fi
+    if [[ -n $auth_key && -z ${keys[$auth_key]} ]]; then
+        echo "sshi: ключ для входа $auth_key не найден в ssh-agent" >&2
+        return 1
+    fi
+
+    local keyfile="Sync/SSH/keys/${fingerprint//\//_}.pub"
+    local pub="$HOME/$keyfile"
+    mkdir -p "${pub:h}" && print -r -- "${keys[$fingerprint]}" > "$pub" || return 1
+
+    echo ":: 1/3 подключаюсь к $target для установки ключа $fingerprint"
+    local -a ssh_opts=(-a -x -o ConnectTimeout=5 -o ConnectionAttempts=1 -o ControlPath=none -o BatchMode=no)
+    local install_key='
+        IFS= read -r key || exit 1
+        blob=${key#* }
+        blob=${blob%% *}
+        umask 077
+        dir=$HOME/.ssh
+        file=$dir/authorized_keys
+        mkdir -p "$dir" && touch "$file" || exit 1
+        # Не добавляем копию без ограничений, если ключ уже записан с опциями.
+        grep -Fq -- "$blob" "$file"
+        case $? in
+            0) exit 0 ;;
+            1) printf "\n%s\n" "$key" >> "$file" || exit 1 ;;
+            *) exit 1 ;;
+        esac
+        if command -v restorecon >/dev/null 2>&1; then
+            restorecon -F "$dir" "$file"
+        fi
+    '
+    if [[ -n $auth_key ]]; then
+        ssh "${ssh_opts[@]}" -T -o PreferredAuthentications=publickey -o IdentitiesOnly=yes \
+            -i =(print -r -- "${keys[$auth_key]}") -- "$target" "exec sh -c ${(qq)install_key}" < "$pub"
+    else
+        ssh "${ssh_opts[@]}" -T -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 \
+            -- "$target" "exec sh -c ${(qq)install_key}" < "$pub"
+    fi || { echo 'sshi: не удалось установить ключ' >&2; return 1; }
 
     echo ":: 2/3 пишу Host '$name' в $cfg"
-    cat >> "$cfg" <<EOF
+    cat >> "$cfg" <<EOF || return 1
 
 Host $name
     HostName $ip
     User $user
-    IdentityFile ~/.ssh/$key
+    IdentityFile ~/$keyfile
     IdentitiesOnly yes
 EOF
 
@@ -151,7 +222,7 @@ EOF
     local ans
     read "ans?Отключить парольный вход на '$name'? Убедись, что заходишь по ключу! [y/N] "
     if [[ ${ans:l} == y* ]]; then
-        if ssh -t "$name" "echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-disable-password.conf && sudo service ssh restart"; then
+        if ssh "${ssh_opts[@]}" -o PreferredAuthentications=publickey -o IdentitiesOnly=yes -i "$pub" -t -- "$name" "echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-disable-password.conf && sudo service ssh restart"; then
             echo ":: парольный вход отключён"
         else
             echo "sshi: не удалось отключить пароль" >&2
@@ -160,5 +231,5 @@ EOF
     else
         echo ":: пропускаю, пароль оставлен включённым"
     fi
-    echo ":: готово → ssh $name"
+    echo ":: готово → sshc $name"
 }
