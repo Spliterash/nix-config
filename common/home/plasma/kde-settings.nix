@@ -32,7 +32,9 @@
       "kdeglobals"."KDE"."ShowDeleteCommand" = true;
       "kdeglobals"."KDE Action Restrictions"."action/movetotrash" = false;
       "kdeglobals"."KDE Action Restrictions"."action/trash" = false;
-      "kdeglobals"."Shortcuts"."DeleteFile" = "Del; Shift+Del";
+      "kdeglobals"."Shortcuts"."DeleteFile" = null;
+      "dolphinrc"."Shortcuts"."DeleteFile" = "Del; Shift+Del";
+      "plasmashellrc"."Shortcuts"."DeleteFile" = "Del; Shift+Del";
       "kdeglobals"."Shortcuts"."MoveToTrash" = "none";
       # Dolphin добавляет Del к действию корзины даже при пустом стандартном хоткее.
       "dolphinrc"."Shortcuts"."movetotrash" = "none";
