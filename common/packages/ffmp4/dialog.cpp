@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QByteArrayView>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -92,6 +93,13 @@ int main(int argc, char **argv) {
             output->setText(path.endsWith(".mp4", Qt::CaseInsensitive) ? path : path + ".mp4");
     });
 
+    auto *resolution = new QComboBox;
+    for (const auto *value : {"2160p", "1440p", "1080p", "720p", "480p", "360p", "240p"})
+        resolution->addItem(value, value);
+    resolution->addItem("Без изменения", "source");
+    resolution->setCurrentIndex(resolution->findData(QStringLiteral(FFMP4_DEFAULT_RESOLUTION)));
+    form->addRow("Целевое разрешение", resolution);
+
     const auto addOption = [form](const QString &label, const QString &hint) {
         auto *field = new QLineEdit;
         field->setPlaceholderText(hint);
@@ -103,8 +111,14 @@ int main(int argc, char **argv) {
         const QLineEdit *field;
     };
     const auto device = qEnvironmentVariable("FFMP4_DEVICE");
+    const auto *targetSize = addOption("Целевой размер (МБ)", "Например: 25,5");
+    auto *videoBitrate = addOption("Видеобитрейт", FFMP4_DEFAULT_BITRATE);
+    QObject::connect(targetSize, &QLineEdit::textChanged, videoBitrate, [videoBitrate](const QString &value) {
+        videoBitrate->setEnabled(value.isEmpty());
+    });
     const Option options[] = {
-        {"-b", addOption("Видеобитрейт", FFMP4_DEFAULT_BITRATE)},
+        {"--size", targetSize},
+        {"-b", videoBitrate},
         {"-a", addOption("Аудиодорожка", QString("Дорожка %1, если есть").arg(FFMP4_DEFAULT_TRACK))},
         {"--fps", addOption(QString("Макс. FPS (1–%1)").arg(FFMP4_MAX_FPS), QString::number(FFMP4_MAX_FPS))},
         {"-d", addOption("Устройство VAAPI", device.isEmpty() ? QString(FFMP4_DEFAULT_DEVICE) : device)},
@@ -275,12 +289,12 @@ int main(int argc, char **argv) {
         QStringList command {input};
         if (!output->text().isEmpty())
             command << directory.absoluteFilePath(output->text());
-        command << "--progress";
+        command << "--progress" << "--resolution" << resolution->currentData().toString();
         if (overwrite->isChecked())
             command << "-y";
         const auto appendOptions = [&command](const auto &group) {
             for (const auto &option : group) {
-                if (!option.field->text().isEmpty())
+                if (option.field->isEnabled() && !option.field->text().isEmpty())
                     command << option.flag << option.field->text();
             }
         };

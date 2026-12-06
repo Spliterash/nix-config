@@ -30,6 +30,7 @@ stdenv.mkDerivation {
     $CXX -std=c++17 -Wall -Wextra \
       -DFFMP4_COMMAND='"${lib.getExe ffmp4}"' \
       -DFFMP4_DEFAULT_BITRATE='"${defaults.bitrate}"' \
+      -DFFMP4_DEFAULT_RESOLUTION='"${defaults.resolution}"' \
       -DFFMP4_DEFAULT_TRACK=${toString defaults.track} \
       -DFFMP4_MAX_FPS=${toString defaults.maxFps} \
       -DFFMP4_DEFAULT_DEVICE='"${defaults.device}"' \
