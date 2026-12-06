@@ -14,6 +14,7 @@
   libxcb,
   makeWrapper,
   openssl,
+  wayland,
   xz,
   zlib,
   zstd,
@@ -38,6 +39,7 @@ stdenv.mkDerivation {
     libkrb5
     libx11
     libxcb
+    wayland
     xz
     zlib
     zstd
