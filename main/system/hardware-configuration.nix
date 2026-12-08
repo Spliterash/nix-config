@@ -35,18 +35,6 @@
     ];
   };
 
-  fileSystems."/mnt/data_old" = {
-    device = "/dev/disk/by-uuid/FAEE5F35EE5EEA01";
-    fsType = "ntfs3";
-    options = [
-      "rw"
-      "uid=1000"
-      "gid=100"
-      "nofail"
-      "x-systemd.before=local-fs.target"
-    ];
-  };
-
   swapDevices = [ ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
