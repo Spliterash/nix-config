@@ -7,6 +7,7 @@
     atlas
     (callPackage ../../packages/photocraft.nix { })
     (callPackage ../../packages/taskexplorer.nix { })
+    qbittorrent
   ];
 
   # Auto-detection checks the Windows registry; explicit dark mode keeps process colors off row backgrounds.
