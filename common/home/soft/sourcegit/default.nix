@@ -7,6 +7,5 @@
   ];
   mutableJson."${config.home.homeDirectory}/.config/SourceGit/preference.json".settings = {
     theme = "dark";
-    nested.foo = "bar";
   };
 }

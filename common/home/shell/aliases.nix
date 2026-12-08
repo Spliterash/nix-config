@@ -7,7 +7,6 @@
     nr = "nixos-rebuild repl --flake ~/config";
     nrr = "nix repl --file ~/config/repl.nix";
 
-    nix-shell = "nix-shell --run zsh";
     ns = "nix-shell -p";
 
     grok = lib.concatStringsSep " " [

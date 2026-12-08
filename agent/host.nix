@@ -134,7 +134,22 @@ let
     ${lib.getExe' pkgs.coreutils "rm"} -rf --one-file-system /run/avm
   '';
 
-  avm = pkgs.callPackage ./avm.nix { inherit vm; };
+  sshHost = ''
+    Host ${vm.name}
+      User ${username}
+      ProxyCommand ${pkgs.systemd}/lib/systemd/systemd-ssh-proxy vsock/${toString vm.vsockCid} 22
+      ProxyUseFdpass yes
+      IdentityFile ${vm.sshKey}
+      IdentitiesOnly yes
+      StrictHostKeyChecking no
+      UserKnownHostsFile /dev/null
+      LogLevel ERROR
+  '';
+  # avm ходит со своим конфигом: системный ssh_config (Match exec и прочее) его не касается
+  avm = pkgs.callPackage ./avm.nix {
+    inherit vm;
+    sshConfig = pkgs.writeText "avm-ssh-config" sshHost;
+  };
 in
 {
   imports = [ inputs.microvm.nixosModules.host ];
@@ -241,15 +256,6 @@ in
     });
   '';
 
-  programs.ssh.extraConfig = ''
-    Host ${vm.name}
-      User ${username}
-      ProxyCommand ${pkgs.systemd}/lib/systemd/systemd-ssh-proxy vsock/${toString vm.vsockCid} 22
-      ProxyUseFdpass yes
-      IdentityFile ${vm.sshKey}
-      IdentitiesOnly yes
-      StrictHostKeyChecking no
-      UserKnownHostsFile /dev/null
-      LogLevel ERROR
-  '';
+  # и обычный `ssh ${vm.name}`
+  programs.ssh.extraConfig = sshHost;
 }

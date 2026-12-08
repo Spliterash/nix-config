@@ -17,7 +17,6 @@
 
   programs.nix-index-database.comma.enable = true;
   programs.zsh.enable = true;
-  environment.shells = [ pkgs.zsh ];
   environment.systemPackages = with pkgs; [
     git
     git-lfs
@@ -29,5 +28,8 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     extraSpecialArgs = specialArgs;
+    backupCommand = pkgs.writeShellScript "home-manager-backup" ''
+      exec ${pkgs.coreutils}/bin/mv --backup=numbered -T -- "$1" "$1.backup"
+    '';
   };
 }

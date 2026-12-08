@@ -10,4 +10,9 @@
   environment.systemPackages = [
     pkgs.amneziawg-tools
   ];
+
+  programs.throne = {
+    enable = true;
+    tunMode.enable = true;
+  };
 }

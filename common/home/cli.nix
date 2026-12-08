@@ -9,4 +9,6 @@
     ./dev-tools.nix
     ./soft/llm.nix
   ];
+
+  programs.zellij.enable = true;
 }

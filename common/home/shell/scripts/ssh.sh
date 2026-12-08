@@ -22,7 +22,6 @@ sshm() {
     local mnt=$SSHFS_BASE/$host
     mkdir -p "$mnt" || return 1
     if ! mount | grep -q " $mnt "; then
-        _ssh_unlock || return 1
         sshfs "$host:/" "$mnt" -o reconnect,ServerAliveInterval=15 \
             || { echo "sshfs failed"; return 1; }
     fi
@@ -89,25 +88,15 @@ sshu() {
 #? (/run/user/%i/ssh-keys/SHA256:….pub), поэтому ssh предлагает серверу ровно один ключ.
 SSH_KEYS_DIR=/run/user/$UID/ssh-keys
 
-_ssh_unlock() {
-    local service=org.keepassxc.KeePassXC.MainWindow object=/org/freedesktop/secrets
-    busctl --user --timeout=infinity --quiet call "$service" "$object" org.freedesktop.Secret.Service SearchItems 'a{ss}' 1 application sshc &&
-        [[ $(busctl --user get-property "$service" "$object/aliases/default" org.freedesktop.Secret.Collection Locked) == 'b false' ]] ||
-        { echo 'ssh: KeePassXC не разблокирован' >&2; return 1; }
-    local identities identity fp
-    identities=$(ssh-add -L) || { echo 'ssh: нет ключей в ssh-agent; проверь SSH_AUTH_SOCK и записи KeePassXC' >&2; return 1; }
-    mkdir -m 700 -p "$SSH_KEYS_DIR" || return 1
-    for identity in "${(@f)identities}"; do
-        [[ ${identity%% *} == *-cert-v01@openssh.com ]] && continue
-        fp=$(ssh-keygen -l -E sha256 -f /dev/stdin <<< "$identity") || return 1
-        fp=${${(s: :)fp}[2]}
-        print -r -- "$identity" > "$SSH_KEYS_DIR/${fp//\//_}.pub" || return 1
-    done
-}
-
-# ssh (c)onnect
+# ssh (c)onnect: тот же ssh, но автокомплит только по Host из ~/.ssh/config;
+#? без аргументов — выбор Host в fzf и сразу подключение
 sshc() {
-    _ssh_unlock && ssh "$@"
+    if (( $# == 0 )); then
+        local host
+        host=$(_ssh_config_hosts | fzf --no-multi --prompt='ssh> ') || return 1
+        set -- "$host"
+    fi
+    ssh "$@"
 }
 _sshc() {
     local -a hosts
@@ -139,7 +128,7 @@ _ssh_new_host() {
         return 1
     fi
 
-    _ssh_unlock || return 1
+    keepass-unlock || return 1
     # -F none: ни один Host * из config не добавит лишних ключей и опций.
     opts=(-F none -a -x -o ConnectTimeout=10 -o ConnectionAttempts=1)
 }

@@ -16,8 +16,6 @@
     enable = true;
     overrideConfig = false;
     configFile = {
-      "kdeglobals"."General"."TerminalApplication" = "wezterm";
-      "kdeglobals"."General"."TerminalService" = "org.wezfurlong.wezterm.desktop";
       # "kdeglobals"."PreviewSettings"."EnableRemoteFolderThumbnail" = true;
       "kdeglobals"."PreviewSettings"."MaximumRemoteSize" = 1073741824; # 1 GiB
 

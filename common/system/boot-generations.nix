@@ -2,6 +2,7 @@
   pkgs,
   config,
   inputs,
+  username,
   ...
 }:
 {
@@ -21,6 +22,8 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 15;
   boot.loader.efi.canTouchEfiVariables = true;
+  # Иначе в меню загрузки правится cmdline: init=/bin/sh даёт root-шелл без пароля.
+  boot.loader.systemd-boot.editor = false;
 
   # ? Этот блок написан клодом, а то мне чёта не нравится мусор в бутменю
   # Заголовки генераций → "[N] [хеш*] (YYYY-MM-DD HH:MM) сообщение". Штатный билдер
@@ -51,7 +54,8 @@
         if [ -n "$rev" ]; then
           short=''${rev%-dirty}; short=''${short:0:7}
           [ "$rev" = "''${rev%-dirty}" ] || short="$short*"   # * = -dirty
-          msg=$(${pkgs.git}/bin/git -c safe.directory='*' -C "${repo}" log -1 --format=%s "''${rev%-dirty}" 2>/dev/null || true)
+          # git от владельца репо: под root с safe.directory='*' исполнялся бы чужой .git/config.
+          msg=$(${pkgs.util-linux}/bin/runuser -u ${username} -- ${pkgs.git}/bin/git -C "${repo}" log -1 --format=%s "''${rev%-dirty}" 2>/dev/null || true)
           title="[$gen] [$short] ($ts)''${msg:+ ''${msg:0:100}}"
         else
           title="[$gen] ($ts)"

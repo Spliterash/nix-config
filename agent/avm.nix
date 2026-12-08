@@ -7,6 +7,7 @@
   coreutils,
   yq,
   vm,
+  sshConfig,
 }:
 let
   cli = writeShellApplication {
@@ -34,9 +35,9 @@ let
       wait_boot() {
         local _
         for _ in $(seq 1 90); do
-          if ssh -o BatchMode=yes -o ConnectTimeout=2 ${vm.name} true 2>/dev/null; then
-            ssh ${vm.name} systemctl is-system-running --wait >/dev/null || true
-            if ! ssh ${vm.name} systemctl is-active --quiet avm-mounts; then
+          if ssh -F ${sshConfig} -o BatchMode=yes -o ConnectTimeout=2 ${vm.name} true 2>/dev/null; then
+            ssh -F ${sshConfig} ${vm.name} systemctl is-system-running --wait >/dev/null || true
+            if ! ssh -F ${sshConfig} ${vm.name} systemctl is-active --quiet avm-mounts; then
               echo "avm: монтирования не поднялись, смотри avm ssh sudo journalctl -u avm-mounts -b" >&2
               return 1
             fi
@@ -83,12 +84,12 @@ let
           ;;
         reload)
           systemctl reload avm-prepare.service
-          ssh ${vm.name} sudo systemctl reload-or-restart avm-mounts
+          ssh -F ${sshConfig} ${vm.name} sudo systemctl reload-or-restart avm-mounts
           ;;
         status) systemctl status ${vm.unit} --no-pager ;;
         ssh)
           # shellcheck disable=SC2029
-          ssh ${vm.name} "$@"
+          ssh -F ${sshConfig} ${vm.name} "$@"
           ;;
         logs)
           if [[ ''${1:-} == proxy ]]; then

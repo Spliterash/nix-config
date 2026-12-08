@@ -15,6 +15,7 @@
     nixcord = {
       url = "github:FlameFlag/nixcord";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
     };
     nix-jetbrains-plugins = {
       url = "github:nix-community/nix-jetbrains-plugins";
@@ -31,6 +32,7 @@
     impermanence = {
       url = "github:nix-community/impermanence";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
     };
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
@@ -82,12 +84,7 @@
           // settings;
           modules = [
             ./${hostName}/system
-            {
-              home-manager.users.${username} = ./${hostName}/home;
-              home-manager.backupCommand = pkgs.writeShellScript "home-manager-backup" ''
-                exec ${pkgs.coreutils}/bin/mv --backup=numbered -T -- "$1" "$1.backup"
-              '';
-            }
+            { home-manager.users.${username} = ./${hostName}/home; }
           ];
         };
     in

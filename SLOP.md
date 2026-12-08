@@ -7,7 +7,7 @@
 - `main/` и `laptop/` — настройки конкретного хоста, также разделены на `system/` и `home/`.
 - `common/packages/` — собственные пакеты.
 - Агентская VM: [agent/README.md](agent/README.md).
-- MIME-ассоциации — `xdg.mime.defaultApplications` в `common/system/default.nix`:
+- MIME-ассоциации — `xdg.mime.defaultApplications` в `common/system/desktop/default.nix`:
   `text/*`, JSON, YAML, TOML, XML и скрипты открываются в VS Code. NixOS разворачивает
   MIME-маски при сборке; PDF, изображения, архивы и ссылки сохраняют свои приложения.
 
@@ -72,7 +72,7 @@ Home Manager скрывает старый ярлык и отключает ег
   Снапшоты на том же диске не заменяют резервную копию.
 - `laptop` использует шифрование ZFS с запросом пароля; `main` не зашифрован.
 - После установки задай пароль через `passwd`. Начальный пароль указан в
-  `common/system/default.nix` и не сбрасывает пароль существующего пользователя.
+  `common/system/users.nix` и не сбрасывает пароль существующего пользователя.
   Пароль пользователя и пароль ZFS независимы.
 - SSH в установленную систему — только по ключу обычного пользователя, не root.
 - Подпись Git включается вместе с GPG; ключ выбирается по email в `common/home/git.nix`.
@@ -197,7 +197,7 @@ Secure Boot в этом конфиге не настроен. Рабочую к�
 ## Контейнеры
 
 На хостах используется rootless Podman; `docker` — совместимая команда,
-Compose — `podman-compose`. Конфиг: `common/system/docker.nix`.
+Compose — `podman-compose`. Конфиг: `common/system/podman.nix`.
 
 - Docker API: `unix://$XDG_RUNTIME_DIR/podman/podman.sock`.
   После изменения окружения перелогинься; проверка сокета —
@@ -233,12 +233,13 @@ GUI: `http://127.0.0.1:8384`. В `common/home/syncthing.nix` включены т
   Права: каталог `0700`, файлы `0600`.
 - `authorized_keys`, `known_hosts.old`, `agent/` и `cherrygitops` остаются локальными.
   Приватные ключи этими ссылками не синхронизируются.
-- `sshc` и `sshm` для любого хоста запрашивают разблокировку через Secret Service KeePassXC.
-  При отмене или заблокированной коллекции по умолчанию SSH не запускается.
+- Любой `ssh` пользователя (git, sshfs, `sshm`, IDE) через `Match exec` в
+  `/etc/ssh/ssh_config` запускает `keepass-unlock`: при заблокированной базе открывается окно
+  разблокировки KeePassXC. При отмене ssh продолжает без ключей и не проходит аутентификацию.
 - Ключи живут только в KeePassXC. После разблокировки публичные части ключей агента
   выгружаются в `/run/user/$UID/ssh-keys/<отпечаток>.pub` (tmpfs), а Host в config
-  указывает `IdentityFile /run/user/%i/ssh-keys/…` и `IdentitiesOnly yes`. Голый `ssh` до
-  первого `sshc` после загрузки не найдёт ключ.
+  указывает `IdentityFile /run/user/%i/ssh-keys/…` и `IdentitiesOnly yes`. Выгрузку делает тот же
+  `keepass-unlock` перед каждым подключением.
 - `sshi user@ip <name>`: один вход по init-паролю → ключ из fzf → вход по ключу,
   выключение пароля, порт 2222 → вход на 2222, закрытие 22 → запись Host. Если 2222
   недоступен (фаервол провайдера), остаётся 22.

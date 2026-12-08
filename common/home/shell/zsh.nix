@@ -12,6 +12,7 @@
   ];
   xdg.configFile."shell/".source =
     config.lib.file.mkOutOfStoreSymlink "${flakePath}/common/home/shell/scripts";
+  programs.nix-your-shell.enable = true;
   programs.zsh = {
     enable = true;
     autosuggestion.enable = true;

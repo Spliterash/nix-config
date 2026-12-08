@@ -2,27 +2,29 @@
 
 # Украденно у Владека, показывает снапшоты которые есть для текущей папки и позволяет быстренько посмотреть
 zcd() {
-  local current_dir
-  current_dir=$(pwd)
-
-  # 1. Get the dataset name from the first column of df
-  dataset=$(df -P "$current_dir" | awk 'NR==2 {print $1}')
+  local dataset fsroot target mountroot
 
   # Verify it is actually a ZFS dataset
-    if ! zfs list "$dataset" >/dev/null 2>&1; then
-        echo "Error: Filesystem '$dataset' is not recognized as a ZFS dataset."
-        return 1
-    fi
-
-  # 2. Check its mountpoint via zfs get
-  local zfs_mountroot=$(zfs get -H -o value mountpoint "$dataset")
-
-  # Handle cases where ZFS delegates mounting (e.g., fstab)
-  if [[ "$zfs_mountroot" == "legacy" || "$zfs_mountroot" == "none" ]]; then
-    zfs_mountroot=$(df -P "$current_dir" | awk 'NR==2 {print $6}')
+  if [[ $(findmnt -n -o FSTYPE -T "$PWD") != zfs ]]; then
+    echo "Error: '$PWD' is not on a ZFS dataset."
+    return 1
   fi
 
-  local snap_dir="${zfs_mountroot%/}/.zfs/snapshot"
+  # 1. Get the dataset name
+  # FSROOT — путь внутри датасета: у bind-маунтов impermanence он не /, а TARGET — куда смонтировано
+  dataset=$(findmnt -n -v -o SOURCE -T "$PWD")
+  fsroot=$(findmnt -n -o FSROOT -T "$PWD")
+  target=$(findmnt -n -o TARGET -T "$PWD")
+
+  # 2. Check its mountpoint via zfs get
+  mountroot=$(zfs get -H -o value mountpoint "$dataset") || return 1
+
+  # Handle cases where ZFS delegates mounting (e.g., fstab)
+  if [[ "$mountroot" == "legacy" || "$mountroot" == "none" ]]; then
+    mountroot=$(findmnt -n -r -o TARGET,FSROOT -S "$dataset" | awk '$2 == "/" { print $1; exit }')
+  fi
+
+  local snap_dir="${mountroot%/}/.zfs/snapshot"
 
   if [ ! -d "$snap_dir" ]; then
     echo "Error: No ZFS snapshots found for this dataset at $snap_dir."
@@ -30,8 +32,7 @@ zcd() {
   fi
 
   # Calculate the path relative to the mountpoint
-  local rel_path="${current_dir#"$mnt_point"}"
-  rel_path="${rel_path#/}" # Remove leading slash
+  local rel_path="${fsroot%/}${PWD#"$target"}"
 
   # Select snapshot using fzf
   local selected_snap=$(\command ls -1 "$snap_dir" | fzf --prompt="Select ZFS Snapshot: ")
@@ -40,7 +41,7 @@ zcd() {
     return 0
   fi
 
-  local target_dir="$snap_dir/$selected_snap/$rel_path"
+  local target_dir="$snap_dir/$selected_snap$rel_path"
 
   if [ -d "$target_dir" ]; then
     cd "$target_dir" || return 1
@@ -143,10 +144,10 @@ dirty() {
 }
 
 # Быстрый apply только Home Manager из NixOS-конфига.
-# hms [flake_path=~/config] [nixos_config=main] [hm_user=$USER]
+# hms [flake_path=~/config] [nixos_config=$HOST] [hm_user=$USER]
 hms() {
   local flake="${1:-$HOME/config}"
-  local nixos_config="${2:-main}"
+  local nixos_config="${2:-$HOST}"
   local hm_user="${3:-$USER}"
   local attr="nixosConfigurations.${nixos_config}.config.home-manager.users.${hm_user}.home.activationPackage"
   local generation

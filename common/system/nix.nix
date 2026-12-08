@@ -1,8 +1,6 @@
 {
-  _class,
   config,
   lib,
-  pkgs,
   inputs,
   ...
 }:
@@ -14,13 +12,8 @@
       enable = true;
       flake = inputs.self;
     };
-    package = lib.mkDefault pkgs.nix;
     gc.automatic = false;
-    nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
-    registry = {
-      nixpkgs.flake = inputs.nixpkgs;
-      # master.flake = inputs.nixpkgs-master;
-    };
+    # registry.master.flake = inputs.nixpkgs-master;
     settings = {
       nix-path = config.nix.nixPath;
       warn-dirty = false;
@@ -32,7 +25,8 @@
         "pipe-operators"
       ];
 
-      stalled-download-timeout = 3;
+      # 3 с рвали медленные, но живые закачки; к следующему зеркалу переводит connect-timeout.
+      stalled-download-timeout = 30;
       connect-timeout = 3;
 
       substituters = lib.mkBefore [

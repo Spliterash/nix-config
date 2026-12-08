@@ -11,7 +11,11 @@
   ];
   networking.hostId = "97199ad0";
   networking.hostName = "main";
-  networking.firewall.enable = false;
+  # Minecraft
+  networking.firewall.allowedTCPPorts = [
+    25565
+    25580
+  ];
   system.stateVersion = "25.11";
 
   zramSwap = {

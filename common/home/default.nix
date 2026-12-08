@@ -1,16 +1,7 @@
-{ pkgs, ... }:
+{ ... }:
 {
   xdg.enable = true;
   xdg.autostart.enable = true;
-
-  programs.gpg.enable = true;
-  programs.zellij = {
-    enable = true;
-  };
-  services.gpg-agent = {
-    enable = true;
-    pinentry.package = pkgs.pinentry-qt;
-  };
 
   imports = [
     # Методы
@@ -22,6 +13,7 @@
     ./sound
     ./syncthing.nix
     ./ssh.nix
+    ./gpg.nix
 
     # Свалка
     ./soft/packages.nix
