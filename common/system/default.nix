@@ -7,12 +7,16 @@
     ./locale.nix
     ./users.nix
     ./ssh
+    ./keepassxc.nix
+    ./sync
     ./desktop
+    ./wezterm
+    ./vscode
+    ./telegram
     ./gaming
     ./vpn.nix
     ./podman.nix
     ./gpu-screen-recorder.nix
-    ./sync-backup.nix
     ./build-vm.nix
   ];
 
@@ -37,18 +41,10 @@
 
   # List packages installed in system profile. To search, run:
   # $ nix search wget
-  environment.systemPackages = with pkgs; [
-    inxi
-    libnotify # notify-send
-    ayugram-desktop
-    nixd
-    sshfs
-    libva-utils
-    nixfmt
-    unrar
-    #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
-    #  wget
-  ];
+  # environment.systemPackages = with pkgs; [
+  #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+  #  wget
+  # ];
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
@@ -61,12 +57,6 @@
   # List services that you want to enable:
 
   # Open ports in the firewall.
-  # Syncthing из home-manager порты не открывает: 22000 — синхронизация, 21027/udp — поиск в LAN.
-  networking.firewall.allowedTCPPorts = [ 22000 ];
-  networking.firewall.allowedUDPPorts = [
-    22000
-    21027
-  ];
   # Or disable the firewall altogether.
   # networking.firewall.enable = false;
 }

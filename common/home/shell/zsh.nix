@@ -8,7 +8,6 @@
   home.packages = with pkgs; [
     zsh-completions
     bat
-    (callPackage ../../packages/ffmp4 { })
   ];
   xdg.configFile."shell/".source =
     config.lib.file.mkOutOfStoreSymlink "${flakePath}/common/home/shell/scripts";

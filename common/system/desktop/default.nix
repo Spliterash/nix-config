@@ -40,30 +40,10 @@
     pkgs.kdePackages.kate
   ];
 
-  xdg.mime.defaultApplications = lib.genAttrs [
-    "text/*"
-    "application/json"
-    "application/json5"
-    "application/*+json"
-    "application/yaml"
-    "application/*+yaml"
-    "application/toml"
-    "application/xml"
-    "application/xml-dtd"
-    "application/xml-external-parsed-entity"
-    "application/xsd"
-    "application/xslt+xml"
-    "application/sql"
-    "application/javascript"
-    "application/ecmascript"
-    "application/typescript"
-    "application/x-shellscript"
-    "application/x-fishscript"
-    "application/x-nuscript"
-    "application/x-powershell"
-    "application/x-perl"
-    "application/x-php"
-    "application/x-ruby"
-    "application/x-zerosize"
-  ] (_: [ "code.desktop" ]);
+  environment.systemPackages = with pkgs; [
+    libnotify # notify-send
+    unrar
+    inxi
+    libva-utils
+  ];
 }

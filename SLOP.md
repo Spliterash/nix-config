@@ -3,11 +3,13 @@
 ## Где менять конфиг
 
 - `flake.nix` — хосты `main` и `laptop`; `settings.nix` — общие параметры.
-- `common/system/` — общие NixOS-модули; `common/home/` — Home Manager.
+- `common/system/` — общие NixOS-модули. Программа, которой нужна системная часть (пакет
+  в системном профиле, MIME, firewall), настраивается одним модулем здесь же: её настройки
+  Home Manager задаются через `home-manager.users`. `common/home/` — только Home Manager.
 - `main/` и `laptop/` — настройки конкретного хоста, также разделены на `system/` и `home/`.
-- `common/packages/` — собственные пакеты.
+- Собственные пакеты лежат рядом с модулем программы (`package.nix` и т.п.).
 - Агентская VM: [agent/README.md](agent/README.md).
-- MIME-ассоциации — `xdg.mime.defaultApplications` в `common/system/desktop/default.nix`:
+- MIME-ассоциации — `xdg.mime.defaultApplications` в `common/system/vscode/default.nix`:
   `text/*`, JSON, YAML, TOML, XML и скрипты открываются в VS Code. NixOS разворачивает
   MIME-маски при сборке; PDF, изображения, архивы и ссылки сохраняют свои приложения.
 
@@ -32,7 +34,7 @@ Home Manager скрывает старый ярлык и отключает ег
 
 `ffmp4` — команда в терминале; в Dolphin: ПКМ по локальному видео →
 **Сконвертировать в MP4…** (`Convert to MP4…`). Код и значения по умолчанию
-для обоих входов находятся в [`common/packages/ffmp4/`](common/packages/ffmp4/).
+для обоих входов находятся в [`common/home/soft/media/ffmp4/`](common/home/soft/media/ffmp4/).
 По умолчанию видео вписывается в `1080p` без увеличения. В списке можно
 выбрать другой предел или **Без изменения** (`--resolution source`); например,
 `ffmp4 input.mkv --resolution 720p --size 25.5`. Целевой размер указывается
@@ -50,7 +52,7 @@ Home Manager скрывает старый ярлык и отключает ег
 Встроенная тёмная тема включена явно: цвета процессов выделяют текст, а не фон строк.
 
 Штатный пакет Spectacle собирается с английской и русской моделями OCR.
-Оба языка включены через `common/home/plasma/apps-config.nix`; QR-коды
+Оба языка включены через `common/system/desktop/spectacle/default.nix`; QR-коды
 распознаются автоматически в окне просмотра снимка.
 
 - `Print` открывает выделение области. Верхняя боковая кнопка мыши (`Forward`) выделяет весь монитор под курсором, а прокрутка не меняет рамку. `Enter` подтверждает снимок.
@@ -82,7 +84,7 @@ Home Manager скрывает старый ярлык и отключает ег
 
 ## Бекап Sync в Google Drive
 
-`common/system/sync-backup.nix` включает на обоих хостах ежечасный бекап
+`common/system/sync/backup.nix` включает на обоих хостах ежечасный бекап
 `~/Sync` через restic и rclone. Репозитории раздельные:
 `gdrive:backups/sync/main` и `gdrive:backups/sync/laptop`.
 Restic шифрует содержимое и имена файлов до отправки, хранит последние 20
@@ -210,7 +212,7 @@ Compose — `podman-compose`. Конфиг: `common/system/podman.nix`.
 
 ## Syncthing
 
-GUI: `http://127.0.0.1:8384`. В `common/home/syncthing.nix` включены только
+GUI: `http://127.0.0.1:8384`. В `common/system/sync/default.nix` включены только
 пользовательская служба и трей. Устройства, папки и исключения настраиваются
 в GUI; декларативного `.stignore` для OMP сейчас нет.
 
@@ -224,7 +226,7 @@ GUI: `http://127.0.0.1:8384`. В `common/home/syncthing.nix` включены т
 
 ## SSH
 
-- `common/home/ssh.nix`, подключённый из `common/home/default.nix`, задаёт ссылки
+- `common/system/ssh/default.nix` задаёт ссылки
   `~/.ssh/config` и `~/.ssh/known_hosts`
   на одноимённые файлы в `~/Sync/SSH` через `mkOutOfStoreSymlink` для обоих хостов.
   Содержимое файлов не попадает в Git или Nix store.
@@ -248,7 +250,7 @@ GUI: `http://127.0.0.1:8384`. В `common/home/syncthing.nix` включены т
 
 ## KeePassXC
 
-Конфиг: `common/home/soft/keepassxc.nix`. Штатный модуль Home Manager включает
+Конфиг: `common/system/keepassxc.nix`. Штатный модуль Home Manager включает
 автозапуск, браузерную интеграцию и Secret Service; KeePassXC-Browser устанавливается
 в Firefox. INI обновляет уже подключённый plasma-manager, оставляя его изменяемым.
 KWallet отключён в настройках KDE, Secret Service API и PAM (`login`, `kde`, `sddm`).

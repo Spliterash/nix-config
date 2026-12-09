@@ -17,6 +17,11 @@ in
 {
   imports = [ ./cheburnet.nix ];
 
+  # Не даём фуррифоксу держать включённый экран, если играет музыка
+  # То что тут текстом задано кринж кнч, но оно реал так в конфиге лежит
+  programs.plasma.configFile."powerdevilrc"."Inhibitions"."BlockedInhibitions" =
+    "firefox:Воспроизведение звука";
+
   xdg.dataFile =
     builtins.listToAttrs (
       map (s: {

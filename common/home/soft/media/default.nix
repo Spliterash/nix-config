@@ -1,7 +1,10 @@
 { pkgs, ... }: {
   home.packages = with pkgs; [
     ffmpeg-full
-    (callPackage ../../packages/ffmp4/gui.nix { })
+    (callPackage ./ffmp4 { })
+    (callPackage ./ffmp4/gui.nix { })
+    (callPackage ./photocraft.nix { })
+    qbittorrent
   ];
   programs = {
     obs-studio = {

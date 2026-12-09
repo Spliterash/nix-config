@@ -39,5 +39,17 @@ in
       Match localuser ${username} exec "${lib.getExe keepassUnlock}"
     '';
   };
-  environment.systemPackages = [ keepassUnlock ];
+  environment.systemPackages = [
+    keepassUnlock
+    pkgs.sshfs
+  ];
+
+  home-manager.users.${username} =
+    { config, ... }:
+    {
+      home.file.".ssh/config".source =
+        config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/Sync/SSH/config";
+      home.file.".ssh/known_hosts".source =
+        config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/Sync/SSH/known_hosts";
+    };
 }

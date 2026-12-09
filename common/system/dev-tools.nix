@@ -6,6 +6,9 @@
     package = pkgs.zulu25;
   };
 
+  # Python UV path
+  environment.localBinInPath = true;
+
   # Node.js
   environment.systemPackages = with pkgs; [
     nodejs_24

@@ -10,5 +10,7 @@
       lookAndFeel = "org.kde.breezedark.desktop";
       tooltipDelay = 500;
     };
+
+    configFile."plasma_calendar_holiday_regions"."General"."selectedRegions" = "ru_ru";
   };
 }

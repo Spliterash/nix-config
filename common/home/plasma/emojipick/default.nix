@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 let
-  emojipick = pkgs.callPackage ../../packages/emojipick.nix { };
+  emojipick = pkgs.callPackage ./package.nix { };
 in
 {
   home.packages = [ emojipick ];
