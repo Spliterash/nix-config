@@ -12,6 +12,7 @@
     ./desktop
     ./wezterm
     ./vscode
+    ./mpv.nix
     ./telegram
     ./gaming
     ./vpn.nix

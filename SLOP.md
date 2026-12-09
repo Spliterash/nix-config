@@ -12,6 +12,7 @@
 - MIME-ассоциации — `xdg.mime.defaultApplications` в `common/system/vscode/default.nix`:
   `text/*`, JSON, YAML, TOML, XML и скрипты открываются в VS Code. NixOS разворачивает
   MIME-маски при сборке; PDF, изображения, архивы и ссылки сохраняют свои приложения.
+  `audio/*` и `video/*` открываются в mpv (`common/system/mpv.nix`); Elisa исключена из Plasma.
 
 Рабочая копия ожидается в `~/config`. Применение на текущем хосте:
 
