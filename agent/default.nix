@@ -276,6 +276,7 @@ in
   home-manager.users.${username} = {
     home.stateVersion = "26.05";
     imports = [ ../common/home/cli.nix ];
+    home.packages = [ inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli ];
     programs.gpg = {
       enable = true;
       settings.no-autostart = true;
