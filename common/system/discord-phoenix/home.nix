@@ -6,16 +6,19 @@
 }:
 let
   sunbirdDir = "discord-phoenix/sunbird-nix";
-  sunbirdHome = "${config.xdg.dataHome}/${sunbirdDir}";
+  # Внутри песочницы local профиля смонтирован как ~/.local.
+  sunbirdHostDir = ".bwrapper/${package.sandboxProfile}/local/share/${sunbirdDir}";
   #? релизный site.tar.gz: готовый загрузчик и все плагины, раст не собираем
   sunbird = pkgs.runCommand "sunbird-${pkgs.obtainium.sunbird.version}" { } ''
     mkdir $out
     tar --extract --gzip --file ${pkgs.obtainium.sunbird.src} --directory $out
   '';
-  phoenix = pkgs.callPackage ./package.nix {
+  package = pkgs.callPackage ./package.nix {
+    sunbirdHome = "${config.xdg.dataHome}/${sunbirdDir}";
     sunbirdLoader = "${sunbird}/plugins/libphoenix-linux-x86_64.so";
-    inherit sunbirdHome;
   };
+  phoenix = pkgs.sandbox.app package;
+  desktopFile = "${package.appId}.desktop";
   openDiscordLink = pkgs.writeShellScript "discord-phoenix-open-link" ''
     url=$1
     exec ${lib.getExe phoenix} "discord://''${url#https://}"
@@ -55,62 +58,73 @@ let
       };
     }
   );
-  autostartItem = pkgs.runCommand "discord-phoenix-autostart" { } ''
-    mkdir $out
-    sed '/^\[Desktop Entry\]/,/^\[/s|^Exec=.*|Exec=discord-phoenix --start-minimized|' \
-      ${phoenix}/share/applications/discord-phoenix.desktop > $out/discord-phoenix.desktop
-  '';
+  autostartItem = pkgs.makeDesktopItem {
+    name = package.appId;
+    desktopName = "Discord Phoenix";
+    exec = "${lib.getExe phoenix} --start-minimized";
+  };
 in
 {
-  home.packages = [ phoenix ];
-  xdg.autostart.entries = [ "${autostartItem}/discord-phoenix.desktop" ];
+  # Пользовательский обработчик discord:// имеет приоритет над системным.
+  programs.plasma.configFile."mimeapps.list"."Default Applications"."x-scheme-handler/discord" =
+    desktopFile;
 
-  xdg.configFile."handlr/handlr.toml".text = /* toml */ ''
-    [[handlers]]
-    exec = "${openDiscordLink} %u"
-    regexes = ['^https://(www\.)?discord\.com/.*']
-  '';
+  xdg = {
+    # Локальный ярлык Sunbird имеет приоритет над пакетом в профиле.
+    dataFile."applications/${desktopFile}".source = "${phoenix}/share/applications/${desktopFile}";
+    autostart.entries = [ "${autostartItem}/share/applications/${desktopFile}" ];
 
-  xdg.dataFile = lib.genAttrs' enabled (
-    name:
-    lib.nameValuePair "${sunbirdDir}/plugins/${name}.wasm" {
-      source = "${sunbird}/plugins/${name}.wasm";
-    }
-  );
+    configFile."handlr/handlr.toml".text = /* toml */ ''
+      [[handlers]]
+      exec = "${openDiscordLink} %u"
+      regexes = ['^https://(www\.)?discord\.com/.*']
+    '';
+  };
 
-  # sunbird rewrites plugins.json
-  home.activation.sunbirdSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] /* bash */ ''
-    sunbird_merge_settings() (
-      home=${lib.escapeShellArg sunbirdHome}
-      export PATH=${
-        lib.makeBinPath [
-          pkgs.coreutils
-          pkgs.jq
-        ]
+  home = {
+    packages = [ phoenix ];
+
+    file = lib.genAttrs' enabled (
+      name:
+      lib.nameValuePair "${sunbirdHostDir}/plugins/${name}.wasm" {
+        source = "${sunbird}/plugins/${name}.wasm";
       }
-      run mkdir --parents "$home"
-      if [ -f "$home/plugins.json" ]; then
-        current="$home/plugins.json"
-      else
-        current=${pkgs.writeText "sunbird-empty.json" "{}"}
-      fi
+    );
 
-      merged=$(jq --slurp '
-        .[0] as $current | .[1] as $managed |
-        $current * {
-          enabled: (($current.enabled // []) - $managed.disabled + $managed.enabled | unique),
-          disabled: (($current.disabled // []) - $managed.enabled + $managed.disabled | unique),
-          settings: (($current.settings // {}) * $managed.settings)
+    # sunbird rewrites plugins.json
+    activation.sunbirdSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] /* bash */ ''
+      sunbird_merge_settings() (
+        home=${lib.escapeShellArg "${config.home.homeDirectory}/${sunbirdHostDir}"}
+        export PATH=${
+          lib.makeBinPath [
+            pkgs.coreutils
+            pkgs.jq
+          ]
         }
-      ' "$current" ${choices})
+        run mkdir --parents "$home"
+        if [ -f "$home/plugins.json" ]; then
+          current="$home/plugins.json"
+        else
+          current=${pkgs.writeText "sunbird-empty.json" "{}"}
+        fi
 
-      if [ -z "''${DRY_RUN:-}" ]; then
-        tmp=$(mktemp "$home/.plugins.XXXXXXXX")
-        trap 'rm --force "$tmp"' EXIT
-        printf '%s\n' "$merged" > "$tmp"
-        mv --force --no-target-directory "$tmp" "$home/plugins.json"
-      fi
-    )
-    sunbird_merge_settings
-  '';
+        merged=$(jq --slurp '
+          .[0] as $current | .[1] as $managed |
+          $current * {
+            enabled: (($current.enabled // []) - $managed.disabled + $managed.enabled | unique),
+            disabled: (($current.disabled // []) - $managed.enabled + $managed.disabled | unique),
+            settings: (($current.settings // {}) * $managed.settings)
+          }
+        ' "$current" ${choices})
+
+        if [ -z "''${DRY_RUN:-}" ]; then
+          tmp=$(mktemp "$home/.plugins.XXXXXXXX")
+          trap 'rm --force "$tmp"' EXIT
+          printf '%s\n' "$merged" > "$tmp"
+          mv --force --no-target-directory "$tmp" "$home/plugins.json"
+        fi
+      )
+      sunbird_merge_settings
+    '';
+  };
 }

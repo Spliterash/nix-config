@@ -7,7 +7,6 @@
     # "brave"
     "code"
     "com.ayugram.desktop"
-    # "discord"
-    "discord-phoenix"
+    "com.discord.libdiscord"
   ];
 }

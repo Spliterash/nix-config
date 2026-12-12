@@ -211,6 +211,84 @@ Compose — `podman-compose`. Конфиг: `common/system/podman.nix`.
 - `:U` у bind mount рекурсивно меняет владельцев файлов на хосте.
 - Данные PostgreSQL храни на Linux-ФС, не NTFS.
 
+## Песочница приложений
+
+AyuGram и Discord Phoenix запускаются через [nix-bwrapper](common/system/sandbox/default.nix).
+Весь профиль `~/.bwrapper/<профиль>` сохраняется в `/persistent`, включая `cache`.
+Приложение видит свои `config`, `local` и `cache` как `~/.config`, `~/.local` и `~/.cache`.
+Для передачи файлов работают перетаскивание и системный диалог выбора.
+
+| Приложение | Профиль | ID для systemd | `process_name` в TUN |
+|---|---|---|---|
+| AyuGram | `ayugram` | `com.ayugram.desktop` | `AyuGram` |
+| Discord Phoenix | `discord` | `com.discord.libdiscord` | `discord-phoenix` |
+
+Меню и панель Plasma используют `com.discord.libdiscord.desktop`. Home Manager
+управляет этим ярлыком в `~/.local/share/applications`, где мог остаться локальный
+ярлык Sunbird. При первом переключении прежний файл сохраняется с суффиксом `.backup`.
+
+Phoenix с `--secrets file` хранит токен без шифрования в `secrets.json` с правами
+`0600`. В песочнице путь на хосте — `~/.bwrapper/discord/local/share/discord-phoenix/secrets.json`.
+У клиента вне песочницы — `~/.local/share/discord-phoenix/secrets.json`.
+Доступа к записям KeePassXC у песочницы нет.
+
+### Подключение приложения
+
+```nix
+environment.systemPackages = [ (pkgs.sandbox.app pkgs.ayugram-desktop) ];
+```
+
+Команды меню и действий из `.desktop` выполняются внутри песочницы. ID берётся из имени
+единственного ярлыка или его `StartupWMClass`, если значение имеет вид `com.example.App`.
+Запасной вариант строится из имени пакета. Имя профиля по умолчанию — `meta.mainProgram`
+в нижнем регистре.
+
+- Явные параметры можно задать через `pkgs.sandbox.app { app = { package = …; id = …; bwrapPath = …; }; }`.
+  Там же доступны параметры nix-bwrapper, например `mounts.readWrite`, `dbus.session.talks`
+  и `fhsenv.bwrap.additionalArgs` для отдельных устройств.
+- Автозапуск задавай через `xdg.autostart.entries` Home Manager. Встроенный автозапуск
+  может записать нерабочий `flatpak run …`.
+- X11 выключен. Для приложения без Wayland можно включить `sockets.x11 = true`
+  и запускать одну копию из-за общего сокета xwayland-satellite.
+
+### Сеть и диагностика
+
+Все запуски одного приложения используют общее сетевое пространство. Наружу работает
+IPv4. Локальные диапазоны закрыты [правилами nftables](common/system/sandbox/nft-rules).
+`pasta` пересылает запросы с виртуального адреса `dnsForward` первому DNS-серверу
+хоста. Исключение в nftables действует только для TCP и UDP на портах 53 и 853.
+
+В правилах Throne используй имя команды приложения из таблицы. Для обычной
+и AVX2-сборки оно одинаковое. Сетевые соединения на хосте открывает служба `pasta`.
+Для диагностики смотри `process_name` в журнале sing-box. Колонка `comm` в `ps`
+может показывать `pasta` или имя с суффиксом `.avx2`.
+Если пропала сеть, перезапусти только `systemctl --user restart sandbox-pasta@<id>`.
+Остановка `sandbox-net@<id>` отделит новые запуски от работающей копии.
+
+Для проверки изоляции, одновременных запусков, восстановления сети и FileTransfer
+выполни `bash ~/config/common/system/sandbox/check.sh` в сеансе Plasma.
+
+После `nh os switch` обёртка подключается к уже работающей сети приложения.
+Запущенная `pasta` сохраняет соединения и прежнее имя до перезапуска службы.
+Повторно переносить данные действующего профиля не нужно.
+
+### Первый перенос данных
+
+Закрой оба приложения перед `nh os switch`. После переключения и до первого запуска
+скопируй данные, сохранив ссылки на плагины Sunbird, которые создал Home Manager.
+
+```sh
+old=~/.local/share/discord-phoenix
+new=~/.bwrapper/discord/local/share/discord-phoenix
+mkdir -p ~/.bwrapper/ayugram/local/share ~/.bwrapper/discord/local/state "$new/sunbird-nix"
+rsync -a ~/.local/share/AyuGramDesktop ~/.bwrapper/ayugram/local/share/
+rsync -a ~/.local/state/discord-phoenix ~/.bwrapper/discord/local/state/
+rsync -a --exclude=/sunbird-nix/ "$old/" "$new/"
+cp "$old/sunbird-nix/plugins.json" "$new/sunbird-nix/"
+```
+
+Проверь вход и настройки плагинов до удаления старых каталогов.
+
 ## Syncthing
 
 GUI: `http://127.0.0.1:8384`. В `common/system/sync/default.nix` включены только
@@ -277,6 +355,11 @@ KWallet отключён в настройках KDE, Secret Service API и PAM 
 (сохранение повтора в `~/Videos/Replays`). Хоткеи скриншотов остаются в Plasma.
 Первая аудиодорожка — общий звук приложений без микрофона, вторая — микрофон.
 Неизвестные приложения идут в `Other apps`.
+
+Для AyuGram и Phoenix GSR смотрит на `application.name` потока PipeWire, а при его
+отсутствии на `node.name`. Список активных потоков во время звонка можно увидеть
+через `gpu-screen-recorder --list-application-audio`. При смене имени добавь его
+в дорожку приложения и в исключения `Other apps` в секциях `record` и `replay`.
 
 `~/.config/gpu-screen-recorder/config_ui` ссылается на `<хост>/home/gpu-screen-recorder.json`,
 как настройки VSCode: изменения из GUI сразу попадают в файл репозитория.

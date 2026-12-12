@@ -42,6 +42,10 @@
       url = "github:microvm-nix/microvm.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nix-bwrapper = {
+      url = "github:Naxdy/nix-bwrapper/v1.5.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-obtainium = {
       url = "github:Spliterash/nix-obtainium";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -100,6 +104,7 @@
             path = input.outPath;
           }) (builtins.removeAttrs inputs [ "self" ])
         );
+        sandbox-probe = self.nixosConfigurations.main.pkgs.sandbox.probe;
       };
 
       nixosConfigurations.main = mkHost "main";

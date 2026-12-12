@@ -46,6 +46,7 @@
           "audio_inputs": [
             "app:AyuGram",
             "app:.AyuGram-wrapped",
+            "app:AyuGram Desktop",
             "app:Telegram Desktop"
           ],
           "name": "AyuGram"
@@ -61,6 +62,10 @@
           "application_audio_invert": false,
           "audio_inputs": [
             "app:Discord",
+            "app:Discord playback",
+            "app:discord-playback",
+            "app:discord-phoenix",
+            "app:discord_media",
             "app:WEBRTC VoiceEngine"
           ],
           "name": "Discord"
@@ -77,9 +82,14 @@
           "audio_inputs": [
             "app:AyuGram",
             "app:.AyuGram-wrapped",
+            "app:AyuGram Desktop",
             "app:Telegram Desktop",
             "app:Firefox",
             "app:Discord",
+            "app:Discord playback",
+            "app:discord-playback",
+            "app:discord-phoenix",
+            "app:discord_media",
             "app:WEBRTC VoiceEngine",
             "app:mpv"
           ],
@@ -158,6 +168,7 @@
           "audio_inputs": [
             "app:AyuGram",
             "app:.AyuGram-wrapped",
+            "app:AyuGram Desktop",
             "app:Telegram Desktop"
           ],
           "name": "AyuGram"
@@ -173,6 +184,10 @@
           "application_audio_invert": false,
           "audio_inputs": [
             "app:Discord",
+            "app:Discord playback",
+            "app:discord-playback",
+            "app:discord-phoenix",
+            "app:discord_media",
             "app:WEBRTC VoiceEngine"
           ],
           "name": "Discord"
@@ -189,9 +204,14 @@
           "audio_inputs": [
             "app:AyuGram",
             "app:.AyuGram-wrapped",
+            "app:AyuGram Desktop",
             "app:Telegram Desktop",
             "app:Firefox",
             "app:Discord",
+            "app:Discord playback",
+            "app:discord-playback",
+            "app:discord-phoenix",
+            "app:discord_media",
             "app:WEBRTC VoiceEngine",
             "app:mpv"
           ],

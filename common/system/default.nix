@@ -14,6 +14,7 @@
     ./vscode
     ./mpv.nix
     ./handlr.nix
+    ./sandbox
     ./discord-phoenix
     ./telegram
     ./gaming

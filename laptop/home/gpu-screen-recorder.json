@@ -9,11 +9,11 @@
       "audio_track_item": [
         { "name": "System audio", "audio_inputs": [], "application_audio_invert": true },
         { "name": "Microphone", "audio_inputs": ["device:default_input"], "application_audio_invert": false },
-        { "name": "AyuGram", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop"], "application_audio_invert": false },
+        { "name": "AyuGram", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:AyuGram Desktop", "app:Telegram Desktop"], "application_audio_invert": false },
         { "name": "Firefox", "audio_inputs": ["app:Firefox"], "application_audio_invert": false },
-        { "name": "Discord", "audio_inputs": ["app:Discord", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
+        { "name": "Discord", "audio_inputs": ["app:Discord", "app:Discord playback", "app:discord-playback", "app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
         { "name": "mpv", "audio_inputs": ["app:mpv"], "application_audio_invert": false },
-        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop", "app:Firefox", "app:Discord", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
+        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:AyuGram Desktop", "app:Telegram Desktop", "app:Firefox", "app:Discord", "app:Discord playback", "app:discord-playback", "app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
       ]
     }
   },
@@ -34,11 +34,11 @@
       "audio_track_item": [
         { "name": "System audio", "audio_inputs": [], "application_audio_invert": true },
         { "name": "Microphone", "audio_inputs": ["device:default_input"], "application_audio_invert": false },
-        { "name": "AyuGram", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop"], "application_audio_invert": false },
+        { "name": "AyuGram", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:AyuGram Desktop", "app:Telegram Desktop"], "application_audio_invert": false },
         { "name": "Firefox", "audio_inputs": ["app:Firefox"], "application_audio_invert": false },
-        { "name": "Discord", "audio_inputs": ["app:Discord", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
+        { "name": "Discord", "audio_inputs": ["app:Discord", "app:Discord playback", "app:discord-playback", "app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
         { "name": "mpv", "audio_inputs": ["app:mpv"], "application_audio_invert": false },
-        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop", "app:Firefox", "app:Discord", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
+        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:AyuGram Desktop", "app:Telegram Desktop", "app:Firefox", "app:Discord", "app:Discord playback", "app:discord-playback", "app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
       ]
     }
   },

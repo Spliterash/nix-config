@@ -60,6 +60,7 @@ in
           mode = "0700";
         }
         ".local"
+        ".bwrapper"
 
         #? apps
         ".android"

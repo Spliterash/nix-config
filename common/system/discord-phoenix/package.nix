@@ -48,17 +48,18 @@ let
     url = "https://cdn.prod.website-files.com/6257adef93867e50d84d30e2/62fddf0fde45a8baedcc7ee5_847541504914fd33810e70a0ea73177e%20(2)-1.png";
     hash = "sha256-EYSLXxyKfylMYhHC8NDcg6iii/4e8IKajaz99HXF5aI=";
   };
+  appId = "com.discord.libdiscord";
   desktopItem = makeDesktopItem {
-    name = pname;
+    name = appId;
     desktopName = if sunbirdLoader == null then "Discord Phoenix" else "Discord Phoenix (Sunbird)";
     exec = "${pname} %U";
-    icon = "com.discord.libdiscord";
+    icon = appId;
     mimeTypes = [ "x-scheme-handler/discord" ];
     categories = [
       "Network"
       "InstantMessaging"
     ];
-    startupWMClass = "com.discord.libdiscord";
+    startupWMClass = appId;
   };
 in
 buildFHSEnv {
@@ -117,16 +118,20 @@ buildFHSEnv {
     ${lib.optionalString (sunbirdLoader != null) ''
       export LD_PRELOAD="${sunbirdLoader}''${LD_PRELOAD:+:$LD_PRELOAD}"
     ''}
-    exec "${unwrapped}/bin/${pname}" "$@"
+    # Phoenix хранит токен в secrets.json (0600) без доступа к KeePassXC.
+    exec "${unwrapped}/bin/${pname}" --secrets file "$@"
   '';
 
   extraInstallCommands = ''
     mkdir --parents "$out/share/icons/hicolor/32x32/apps"
     ln --symbolic "${desktopItem}/share/applications" "$out/share/applications"
-    install --mode=444 "${icon}" "$out/share/icons/hicolor/32x32/apps/com.discord.libdiscord.png"
+    install --mode=444 "${icon}" "$out/share/icons/hicolor/32x32/apps/${appId}.png"
   '';
 
-  passthru = { inherit unwrapped; };
+  passthru = {
+    inherit appId unwrapped;
+    sandboxProfile = "discord";
+  };
   meta = unwrapped.meta // {
     mainProgram = pname;
   };
