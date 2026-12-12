@@ -8,6 +8,6 @@
     "code"
     "com.ayugram.desktop"
     # "discord"
-    "vesktop"
+    "discord-phoenix"
   ];
 }

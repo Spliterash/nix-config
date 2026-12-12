@@ -7,12 +7,14 @@
     ./locale.nix
     ./users.nix
     ./ssh
-    ./keepassxc.nix
+    ./keepassxc
     ./sync
     ./desktop
     ./wezterm
     ./vscode
     ./mpv.nix
+    ./handlr.nix
+    ./discord-phoenix
     ./telegram
     ./gaming
     ./vpn.nix

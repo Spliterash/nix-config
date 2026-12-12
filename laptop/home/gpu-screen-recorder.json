@@ -11,9 +11,9 @@
         { "name": "Microphone", "audio_inputs": ["device:default_input"], "application_audio_invert": false },
         { "name": "AyuGram", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop"], "application_audio_invert": false },
         { "name": "Firefox", "audio_inputs": ["app:Firefox"], "application_audio_invert": false },
-        { "name": "Vesktop", "audio_inputs": ["app:vesktop", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
+        { "name": "Discord", "audio_inputs": ["app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
         { "name": "mpv", "audio_inputs": ["app:mpv"], "application_audio_invert": false },
-        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop", "app:Firefox", "app:vesktop", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
+        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop", "app:Firefox", "app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
       ]
     }
   },
@@ -36,9 +36,9 @@
         { "name": "Microphone", "audio_inputs": ["device:default_input"], "application_audio_invert": false },
         { "name": "AyuGram", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop"], "application_audio_invert": false },
         { "name": "Firefox", "audio_inputs": ["app:Firefox"], "application_audio_invert": false },
-        { "name": "Vesktop", "audio_inputs": ["app:vesktop", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
+        { "name": "Discord", "audio_inputs": ["app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine"], "application_audio_invert": false },
         { "name": "mpv", "audio_inputs": ["app:mpv"], "application_audio_invert": false },
-        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop", "app:Firefox", "app:vesktop", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
+        { "name": "Other apps", "audio_inputs": ["app:AyuGram", "app:.AyuGram-wrapped", "app:Telegram Desktop", "app:Firefox", "app:discord-phoenix", "app:discord_media", "app:WEBRTC VoiceEngine", "app:mpv"], "application_audio_invert": true }
       ]
     }
   },

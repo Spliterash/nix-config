@@ -1,0 +1,216 @@
+diff --git a/src/core/CustomData.cpp b/src/core/CustomData.cpp
+index 5376150..2c34814 100644
+--- a/src/core/CustomData.cpp
++++ b/src/core/CustomData.cpp
+@@ -25,6 +25,7 @@ const QString CustomData::Created = QStringLiteral("_CREATED_");
+ const QString CustomData::BrowserKeyPrefix = QStringLiteral("KPXC_BROWSER_");
+ const QString CustomData::ExcludeFromReportsLegacy = QStringLiteral("KnownBad");
+ const QString CustomData::FdoSecretsExposedGroup = QStringLiteral("FDO_SECRETS_EXPOSED_GROUP");
++const QString CustomData::FdoSecretsRememberedExes = QStringLiteral("FDO_SECRETS_REMEMBERED_EXES");
+ const QString CustomData::RandomSlug = QStringLiteral("KPXC_RANDOM_SLUG");
+ const QString CustomData::RemoteProgramSettings = QStringLiteral("KPXC_REMOTE_SYNC_SETTINGS");
+ 
+@@ -199,6 +200,7 @@ void CustomData::updateLastModified(QDateTime lastModified)
+ bool CustomData::isProtected(const QString& key) const
+ {
+     return key.startsWith(BrowserKeyPrefix) || key == Created || key == FdoSecretsExposedGroup
++           || key == FdoSecretsRememberedExes
+            || key == CustomData::RemoteProgramSettings;
+ }
+ 
+diff --git a/src/core/CustomData.h b/src/core/CustomData.h
+index 3ee4d05..679f755 100644
+--- a/src/core/CustomData.h
++++ b/src/core/CustomData.h
+@@ -71,6 +71,7 @@ public:
+     static const QString Created;
+     static const QString BrowserKeyPrefix;
+     static const QString FdoSecretsExposedGroup;
++    static const QString FdoSecretsRememberedExes;
+     static const QString RandomSlug;
+     static const QString RemoteProgramSettings;
+ 
+diff --git a/src/fdosecrets/FdoSecretsSettings.cpp b/src/fdosecrets/FdoSecretsSettings.cpp
+index 8d3ca13..93bd1e3 100644
+--- a/src/fdosecrets/FdoSecretsSettings.cpp
++++ b/src/fdosecrets/FdoSecretsSettings.cpp
+@@ -105,4 +105,14 @@ namespace FdoSecrets
+         db->metadata()->customData()->set(CustomData::FdoSecretsExposedGroup, group.toString());
+     }
+ 
++    QStringList FdoSecretsSettings::rememberedExes(Database* db) const
++    {
++        return db->metadata()->customData()->value(CustomData::FdoSecretsRememberedExes).split('\n', Qt::SkipEmptyParts);
++    }
++
++    void FdoSecretsSettings::setRememberedExes(Database* db, const QStringList& exes)
++    {
++        db->metadata()->customData()->set(CustomData::FdoSecretsRememberedExes, exes.join('\n'));
++    }
++
+ } // namespace FdoSecrets
+diff --git a/src/fdosecrets/FdoSecretsSettings.h b/src/fdosecrets/FdoSecretsSettings.h
+index 31ab005..da0e931 100644
+--- a/src/fdosecrets/FdoSecretsSettings.h
++++ b/src/fdosecrets/FdoSecretsSettings.h
+@@ -19,6 +19,7 @@
+ #define KEEPASSXC_FDOSECRETSSETTINGS_H
+ 
+ #include <QSharedPointer>
++#include <QStringList>
+ #include <QUuid>
+ 
+ class Database;
+@@ -54,6 +55,10 @@ namespace FdoSecrets
+         QUuid exposedGroup(Database* db) const;
+         void setExposedGroup(Database* db, const QUuid& group);
+ 
++        // executables allowed with "Allow All & Future"; only nix store paths, they can't be swapped
++        QStringList rememberedExes(Database* db) const;
++        void setRememberedExes(Database* db, const QStringList& exes);
++
+     private:
+         static FdoSecretsSettings* m_instance;
+     };
+diff --git a/src/fdosecrets/objects/Prompt.cpp b/src/fdosecrets/objects/Prompt.cpp
+index f2fc3d3..9713074 100644
+--- a/src/fdosecrets/objects/Prompt.cpp
++++ b/src/fdosecrets/objects/Prompt.cpp
+@@ -31,6 +31,14 @@
+ #include <QTimer>
+ #include <QWindow>
+ 
++namespace
++{
++    bool isPersistable(const FdoSecrets::PeerInfo& info)
++    {
++        return info.valid && info.exePath().startsWith(QStringLiteral("/nix/store/"));
++    }
++} // namespace
++
+ namespace FdoSecrets
+ {
+     const PromptResult PromptResult::Pending{PromptResult::AsyncPending};
+@@ -390,6 +398,10 @@ namespace FdoSecrets
+                 }
+                 auto entry = item->backend();
+                 auto uuid = entry->uuid();
++                if (!client->itemKnown(uuid) && entry->database() && isPersistable(client->processInfo())
++                    && FdoSecrets::settings()->rememberedExes(entry->database()).contains(client->processInfo().exePath())) {
++                    client->setItemAuthorized(uuid, AuthDecision::Allowed);
++                }
+                 if (client->itemKnown(uuid) || !FdoSecrets::settings()->confirmAccessItem()) {
+                     if (!client->itemAuthorized(uuid)) {
+                         m_numRejected += 1;
+@@ -455,6 +467,20 @@ namespace FdoSecrets
+         if (forFutureEntries != AuthDecision::Undecided) {
+             client->setAllAuthorized(forFutureEntries);
+         }
++        if (forFutureEntries == AuthDecision::Allowed && isPersistable(client->processInfo())) {
++            auto exe = client->processInfo().exePath();
++            for (const auto& item : m_entryToItems) {
++                auto db = item ? item->backend()->database() : nullptr;
++                if (!db) {
++                    continue;
++                }
++                auto exes = FdoSecrets::settings()->rememberedExes(db);
++                if (!exes.contains(exe)) {
++                    exes << exe;
++                    FdoSecrets::settings()->setRememberedExes(db, exes);
++                }
++            }
++        }
+         // if anything is not unlocked, treat the whole prompt as dismissed
+         // so the client has a chance to handle the error
+         finishPrompt(m_numRejected > 0);
+diff --git a/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.cpp b/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.cpp
+index 8559060..ae2fdd2 100644
+--- a/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.cpp
++++ b/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.cpp
+@@ -106,6 +106,13 @@ DatabaseSettingsWidgetFdoSecrets::DatabaseSettingsWidgetFdoSecrets(QWidget* pare
+             }
+         }
+     });
++
++    connect(m_ui->rememberedList, &QListWidget::itemSelectionChanged, this, [this] {
++        m_ui->removeRemembered->setEnabled(!m_ui->rememberedList->selectedItems().isEmpty());
++    });
++    connect(m_ui->removeRemembered, &QPushButton::clicked, this, [this] {
++        qDeleteAll(m_ui->rememberedList->selectedItems());
++    });
+ }
+ 
+ DatabaseSettingsWidgetFdoSecrets::~DatabaseSettingsWidgetFdoSecrets() = default;
+@@ -137,6 +144,9 @@ void DatabaseSettingsWidgetFdoSecrets::loadSettings(QSharedPointer<Database> db)
+         m_ui->radioExpose->setChecked(true);
+     }
+ 
++    m_ui->rememberedList->clear();
++    m_ui->rememberedList->addItems(FdoSecrets::settings()->rememberedExes(m_db.data()));
++
+     settingsWarning();
+ }
+ 
+@@ -158,15 +168,25 @@ void DatabaseSettingsWidgetFdoSecrets::saveSettings()
+     }
+ 
+     FdoSecrets::settings()->setExposedGroup(m_db, exposedGroup);
++
++    QStringList remembered;
++    for (int i = 0; i < m_ui->rememberedList->count(); ++i) {
++        remembered << m_ui->rememberedList->item(i)->text();
++    }
++    if (remembered != FdoSecrets::settings()->rememberedExes(m_db.data())) {
++        FdoSecrets::settings()->setRememberedExes(m_db.data(), remembered);
++    }
+ }
+ 
+ void DatabaseSettingsWidgetFdoSecrets::settingsWarning()
+ {
+     if (FdoSecrets::settings()->isEnabled()) {
+         m_ui->groupBox->setEnabled(true);
++        m_ui->rememberedBox->setEnabled(true);
+         m_ui->warningWidget->hideMessage();
+     } else {
+         m_ui->groupBox->setEnabled(false);
++        m_ui->rememberedBox->setEnabled(false);
+         m_ui->warningWidget->showMessage(tr("Enable Secret Service to access these settings."), MessageWidget::Warning);
+         m_ui->warningWidget->setCloseButtonVisible(false);
+         m_ui->warningWidget->setAutoHideTimeout(-1);
+diff --git a/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.ui b/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.ui
+index 24c820e..ab16989 100644
+--- a/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.ui
++++ b/src/fdosecrets/widgets/DatabaseSettingsWidgetFdoSecrets.ui
+@@ -74,6 +74,32 @@
+      </layout>
+     </widget>
+    </item>
++   <item>
++    <widget class="QGroupBox" name="rememberedBox">
++     <property name="title">
++      <string>Applications remembered with "Allow All &amp;&amp; Future"</string>
++     </property>
++     <layout class="QVBoxLayout" name="verticalLayout_3">
++      <item>
++       <widget class="QListWidget" name="rememberedList">
++        <property name="selectionMode">
++         <enum>QAbstractItemView::ExtendedSelection</enum>
++        </property>
++       </widget>
++      </item>
++      <item>
++       <widget class="QPushButton" name="removeRemembered">
++        <property name="enabled">
++         <bool>false</bool>
++        </property>
++        <property name="text">
++         <string>Remove</string>
++        </property>
++       </widget>
++      </item>
++     </layout>
++    </widget>
++   </item>
+    <item>
+     <spacer name="verticalSpacer">
+      <property name="orientation">

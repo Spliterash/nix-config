@@ -12,11 +12,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
-    nixcord = {
-      url = "github:FlameFlag/nixcord";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
     nix-jetbrains-plugins = {
       url = "github:nix-community/nix-jetbrains-plugins";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -57,6 +52,10 @@
     };
     freesmlauncher = {
       url = "file+https://nix-obtainium.invalid/github/FreesmTeam/FreesmLauncher?asset=FreesmLauncher-Linux-Qt6-Portable-*.tar.gz";
+      flake = false;
+    };
+    sunbird = {
+      url = "file+https://nix-obtainium.invalid/github/sunbird-tools/sunbird?asset=site.tar.gz";
       flake = false;
     };
     taskexplorer = {

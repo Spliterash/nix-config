@@ -1,5 +1,14 @@
 { pkgs, username, ... }:
 {
+  #? «Запомнить» в запросе Secret Service по умолчанию живёт до перезапуска клиента; патч хранит его в записи по пути бинарника из стора
+  nixpkgs.overlays = [
+    (_: prev: {
+      keepassxc = prev.keepassxc.overrideAttrs (old: {
+        patches = old.patches ++ [ ./remember-exe.patch ];
+      });
+    })
+  ];
+
   # polkit берёт действия только из системного профиля: без этого Quick Unlock
   # KeePassXC (действие org.keepassxc.KeePassXC.unlockDatabase) получает отказ.
   environment.systemPackages = [ pkgs.keepassxc ];
