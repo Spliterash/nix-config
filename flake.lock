@@ -68,6 +68,18 @@
         "type": "github"
       }
     },
+    "discord-phoenix": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-XbzXO6Y1TJHTjgLfYVx91lKw+R+7Nfk9xDeFwA/K1xs=",
+        "type": "file",
+        "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101497/full.distro#2.0.101497"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://nix-obtainium.invalid/discord/phoenix?arch=x64&channel=development&platform=linux"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -427,6 +439,7 @@
     "root": {
       "inputs": {
         "bootvine": "bootvine",
+        "discord-phoenix": "discord-phoenix",
         "disko": "disko",
         "donutbrowser": "donutbrowser",
         "freesmlauncher": "freesmlauncher",

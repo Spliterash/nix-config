@@ -54,6 +54,10 @@
       url = "file+https://nix-obtainium.invalid/github/FreesmTeam/FreesmLauncher?asset=FreesmLauncher-Linux-Qt6-Portable-*.tar.gz";
       flake = false;
     };
+    discord-phoenix = {
+      url = "file+https://nix-obtainium.invalid/discord/phoenix?channel=development&platform=linux&arch=x64";
+      flake = false;
+    };
     sunbird = {
       url = "file+https://nix-obtainium.invalid/github/sunbird-tools/sunbird?asset=site.tar.gz";
       flake = false;

@@ -1,5 +1,6 @@
 {
   lib,
+  obtainium,
   brotli,
   buildFHSEnv,
   fetchurl,
@@ -11,15 +12,12 @@
 }:
 let
   pname = "discord-phoenix";
-  version = "2.0.100825";
+  inherit (obtainium.discord-phoenix) version;
   unwrapped = stdenvNoCC.mkDerivation {
     pname = "${pname}-unwrapped";
     inherit version;
 
-    src = fetchurl {
-      url = "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/${version}/full.distro";
-      hash = "sha256-DXwvix5nLvluDtKT46Urf/IEvJfuE2pXh/3+V73aVAI=";
-    };
+    inherit (obtainium.discord-phoenix) src;
 
     nativeBuildInputs = [ brotli ];
     dontUnpack = true;
