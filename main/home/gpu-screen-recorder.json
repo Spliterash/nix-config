@@ -60,10 +60,10 @@
         {
           "application_audio_invert": false,
           "audio_inputs": [
-            "app:vesktop",
+            "app:Discord",
             "app:WEBRTC VoiceEngine"
           ],
-          "name": "Vesktop"
+          "name": "Discord"
         },
         {
           "application_audio_invert": false,
@@ -79,7 +79,7 @@
             "app:.AyuGram-wrapped",
             "app:Telegram Desktop",
             "app:Firefox",
-            "app:vesktop",
+            "app:Discord",
             "app:WEBRTC VoiceEngine",
             "app:mpv"
           ],
@@ -172,10 +172,10 @@
         {
           "application_audio_invert": false,
           "audio_inputs": [
-            "app:vesktop",
+            "app:Discord",
             "app:WEBRTC VoiceEngine"
           ],
-          "name": "Vesktop"
+          "name": "Discord"
         },
         {
           "application_audio_invert": false,
@@ -191,7 +191,7 @@
             "app:.AyuGram-wrapped",
             "app:Telegram Desktop",
             "app:Firefox",
-            "app:vesktop",
+            "app:Discord",
             "app:WEBRTC VoiceEngine",
             "app:mpv"
           ],
