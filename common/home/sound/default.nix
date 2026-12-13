@@ -17,7 +17,7 @@
         }
       )
     );
-    MicClear = builtins.fromJSON (builtins.readFile ./MicClear.json);
-    MicClearClaude = builtins.fromJSON (builtins.readFile ./MicClearClaude.json);
+    MicVoice40 = builtins.fromJSON (builtins.readFile ./MicVoice40.json);
+    MicCall40 = builtins.fromJSON (builtins.readFile ./MicCall40.json);
   };
 }
