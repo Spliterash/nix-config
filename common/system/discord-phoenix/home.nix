@@ -2,22 +2,24 @@
   lib,
   pkgs,
   config,
+  inputs,
   ...
 }:
 let
   sunbirdDir = "discord-phoenix/sunbird-nix";
   # Внутри песочницы local профиля смонтирован как ~/.local.
   sunbirdHostDir = ".bwrapper/${package.sandboxProfile}/local/share/${sunbirdDir}";
-  #? релизный site.tar.gz: готовый загрузчик и все плагины, раст не собираем
-  sunbird = pkgs.runCommand "sunbird-${pkgs.obtainium.sunbird.version}" { } ''
-    mkdir $out
-    tar --extract --gzip --file ${pkgs.obtainium.sunbird.src} --directory $out
-  '';
   package = pkgs.callPackage ./package.nix {
+    inherit (inputs) nixcord;
+    inherit sunbird;
     sunbirdHome = "${config.xdg.dataHome}/${sunbirdDir}";
-    sunbirdLoader = "${sunbird}/plugins/libphoenix-linux-x86_64.so";
   };
-  phoenix = pkgs.sandbox.app package;
+  phoenix = pkgs.sandbox.app {
+    app.package = package;
+    # ksni регистрирует org.kde.StatusNotifierItem-<PID>-<номер>.
+    # В PID namespace bwrap процесс клиента после exec имеет PID 2.
+    dbus.session.owns = [ "org.kde.StatusNotifierItem-2-1" ];
+  };
   desktopFile = "${package.appId}.desktop";
   openDiscordLink = pkgs.writeShellScript "discord-phoenix-open-link" ''
     url=$1
@@ -29,6 +31,7 @@ let
   plugins = {
     #! Ctrl+Up to reply
     fakenitro = true;
+    message-logger = true;
     no-f1 = true;
     platform-indicators = false;
     reverse-image-search = true;
@@ -42,6 +45,27 @@ let
   };
   enabled = lib.attrNames (lib.filterAttrs (_: lib.id) plugins);
   disabled = lib.attrNames (lib.filterAttrs (_: enabled: !enabled) plugins);
+  # Из каталога внешних плагинов скачиваются только включённые.
+  externalPlugins = lib.listToAttrs (
+    map (
+      plugin:
+      lib.nameValuePair plugin.name (
+        pkgs.fetchurl {
+          inherit (plugin) url;
+          hash = "sha256:${plugin.sha256}";
+        }
+      )
+    ) (lib.importJSON pkgs.obtainium.sunbird-plugins.src)
+  );
+  bundled = lib.filter (name: !builtins.hasAttr name externalPlugins) enabled;
+  sunbird = pkgs.runCommand "sunbird-${pkgs.obtainium.sunbird.version}" { } ''
+    mkdir -p "$out/lib"
+    tar --extract --gzip --file ${pkgs.obtainium.sunbird.src} --directory "$out" \
+      discord.json plugins/libphoenix-linux-x86_64.so ${
+        lib.escapeShellArgs (map (name: "plugins/${name}.wasm") bundled)
+      }
+    mv "$out/plugins/libphoenix-linux-x86_64.so" "$out/lib/libphoenix.so"
+  '';
   choices = pkgs.writeText "sunbird-settings.json" (
     builtins.toJSON {
       inherit enabled disabled;
@@ -87,7 +111,7 @@ in
     file = lib.genAttrs' enabled (
       name:
       lib.nameValuePair "${sunbirdHostDir}/plugins/${name}.wasm" {
-        source = "${sunbird}/plugins/${name}.wasm";
+        source = externalPlugins.${name} or "${sunbird}/plugins/${name}.wasm";
       }
     );
 

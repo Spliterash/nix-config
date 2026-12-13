@@ -223,6 +223,12 @@ AyuGram и Discord Phoenix запускаются через [nix-bwrapper](comm
 | AyuGram | `ayugram` | `com.ayugram.desktop` | `AyuGram` |
 | Discord Phoenix | `discord` | `com.discord.libdiscord` | `discord-phoenix` |
 
+Для обновления Discord и плагинов запусти `nix flake update sunbird sunbird-plugins`.
+nix-obtainium скачивает архив Sunbird и каталог внешних плагинов `external.json`.
+Включай плагины в списке `plugins` в [home.nix](common/system/discord-phoenix/home.nix).
+Nix берёт URL и хеши внешних плагинов из каталога, остальные плагины — из архива.
+Версию, адрес и хеш Phoenix для сборки через Nixcord задаёт `discord.json` из архива.
+
 Меню и панель Plasma используют `com.discord.libdiscord.desktop`. Home Manager
 управляет этим ярлыком в `~/.local/share/applications`, где мог остаться локальный
 ярлык Sunbird. При первом переключении прежний файл сохраняется с суффиксом `.backup`.

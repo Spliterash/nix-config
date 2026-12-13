@@ -89,7 +89,7 @@ let
         package:
         pkgs.writeShellScriptBin package.meta.mainProgram ''
           export PATH="''${PATH#"''${0%/*}:"}"
-          ${package.args.runScript or "bash"} "$@"
+          exec ${package.args.runScript or "bash"} "$@"
         '';
 
       # ID из .desktop становится известен только при сборке пакета.

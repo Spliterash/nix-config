@@ -83,18 +83,6 @@
         "type": "github"
       }
     },
-    "discord-phoenix": {
-      "flake": false,
-      "locked": {
-        "narHash": "sha256-XbzXO6Y1TJHTjgLfYVx91lKw+R+7Nfk9xDeFwA/K1xs=",
-        "type": "file",
-        "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101497/full.distro#2.0.101497"
-      },
-      "original": {
-        "type": "file",
-        "url": "https://nix-obtainium.invalid/discord/phoenix?arch=x64&channel=development&platform=linux"
-      }
-    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -475,6 +463,22 @@
         "type": "github"
       }
     },
+    "nixcord": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796966547,
+        "narHash": "sha256-alUPFxFw1emK3mK2Kijw0Wgd/LRBVYrfyzAm5uO71TA=",
+        "owner": "4evy",
+        "repo": "nixcord",
+        "rev": "11ac54ce7507379d72c3dfe4d16ce7f3e7ddf740",
+        "type": "github"
+      },
+      "original": {
+        "owner": "4evy",
+        "repo": "nixcord",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796459985,
@@ -599,7 +603,6 @@
     "root": {
       "inputs": {
         "bootvine": "bootvine",
-        "discord-phoenix": "discord-phoenix",
         "disko": "disko",
         "donutbrowser": "donutbrowser",
         "freesmlauncher": "freesmlauncher",
@@ -611,10 +614,12 @@
         "nix-index-database": "nix-index-database",
         "nix-jetbrains-plugins": "nix-jetbrains-plugins",
         "nix-obtainium": "nix-obtainium",
+        "nixcord": "nixcord",
         "nixpkgs": "nixpkgs_4",
         "photocraft": "photocraft",
         "plasma-manager": "plasma-manager",
         "sunbird": "sunbird",
+        "sunbird-plugins": "sunbird-plugins",
         "taskexplorer": "taskexplorer"
       }
     },
@@ -699,13 +704,25 @@
     "sunbird": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-9B7lUewUtm5kkcxfG/Tzzr+teqDBg6M8ITTN2y3x2dI=",
+        "narHash": "sha256-7LrkkKDKAmyo/K6xwexl9d9oKe9+nZEs7egxkxbAA+o=",
         "type": "file",
-        "url": "https://github.com/sunbird-tools/sunbird/releases/download/v0.8.1/site.tar.gz#0.8.1"
+        "url": "https://github.com/sunbird-tools/sunbird/releases/download/v0.8.2/site.tar.gz#0.8.2"
       },
       "original": {
         "type": "file",
         "url": "https://nix-obtainium.invalid/github/sunbird-tools/sunbird?asset=site.tar.gz"
+      }
+    },
+    "sunbird-plugins": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-/XqPg9aGnnuh6LAcRcNL/2VYfvNXNFQIrUHcw3qSqJU=",
+        "type": "file",
+        "url": "https://github.com/sunbird-tools/plugins/releases/download/v0.5.1/external.json#0.5.1"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://nix-obtainium.invalid/github/sunbird-tools/plugins?asset=external.json"
       }
     },
     "systems": {
