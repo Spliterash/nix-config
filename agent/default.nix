@@ -144,6 +144,9 @@ in
   networking.firewall.enable = false;
 
   programs.zsh.enableGlobalCompInit = false;
+
+  # microvm не задаёт источник nixpkgs, а на новом диске нет channels.
+  nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
   environment.variables.NIX_REMOTE = "daemon";
 
   environment.systemPackages = [ pkgs.ffmpeg ];
@@ -255,6 +258,8 @@ in
       "avm-mounts.service"
     ];
     environment = {
+      # Использовать тот же файл авторизации agy, что и при входе через SSH.
+      AGY_CLI_FORCE_FILE_TOKEN_STORAGE = "1";
       HOME = "/home/${username}";
       XDG_RUNTIME_DIR = "/run/user/${toString config.users.users.${username}.uid}";
       DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/${toString config.users.users.${username}.uid}/bus";
