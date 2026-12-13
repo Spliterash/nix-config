@@ -37,6 +37,7 @@
 
   programs.kdeconnect.enable = true;
   environment.plasma6.excludePackages = [
+    pkgs.kdePackages.discover
     pkgs.kdePackages.kate
     pkgs.kdePackages.elisa
   ];

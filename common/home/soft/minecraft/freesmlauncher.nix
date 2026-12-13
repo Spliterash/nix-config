@@ -4,11 +4,7 @@
   obtainium,
   autoPatchelfHook,
   kdePackages,
-  libarchive,
   libglvnd,
-  qrencode,
-  tomlplusplus,
-  zlib,
   addDriverRunpath,
   alsa-lib,
   flite,
@@ -49,11 +45,7 @@ stdenv.mkDerivation {
     kdePackages.qtnetworkauth
     kdePackages.qtsvg
     kdePackages.qtwayland
-    libarchive
     libglvnd
-    qrencode
-    tomlplusplus
-    zlib
   ];
 
   unpackCmd = "mkdir -p root; tar -xzf \"$curSrc\" -C root";
@@ -64,15 +56,12 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
     install -Dm755 shared/bin/freesmlauncher "$out/bin/freesmlauncher"
-    # В релизе другой SONAME cmark. Остальные библиотеки берём из Nixpkgs.
-    install -Dm755 shared/lib/libcmark.so.0.30.2 "$out/lib/libcmark.so.0.30.2"
     mkdir -p "$out/share"
     cp -r share/{FreesmLauncher,applications,icons,mime,metainfo,man,qlogging-categories6} "$out/share/"
     runHook postInstall
   '';
 
   preFixup = ''
-    addAutoPatchelfSearchPath "$out/lib"
     qtWrapperArgs+=(
       --prefix FREESMLAUNCHER_JAVA_PATHS : ${
         lib.makeSearchPath "bin/java" [
