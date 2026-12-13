@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -8,6 +9,7 @@ let
   # Виртуальный адрес для --dns-forward. Реальный DNS хоста может быть
   # на его loopback или в закрытой для приложения локальной сети.
   dnsForward = "169.254.1.53";
+  nmOnline = lib.getExe' config.networking.networkmanager.package "nm-online";
   netns = pkgs.writeShellScript "sandbox-net" ''
     set -eu
     ${pkgs.nftables}/bin/nft --define dns=${dnsForward} -f ${./nft-rules}
@@ -201,6 +203,9 @@ in
       serviceConfig = {
         Type = "forking";
         PIDFile = "%t/sandbox-%i/pasta.pid";
+        # pasta читает DNS один раз. В пользовательском systemd нет зависимости
+        # от системного network-online.target, поэтому ждём сам NetworkManager.
+        ExecStartPre = "${nmOnline} --quiet --wait-for-startup";
         ExecStart = lib.concatStringsSep " " [
           "%t/sandbox-%i/pasta --config-net --quiet --no-map-gw -4 -t none -u none -T none -U none"
           "--dns-forward ${dnsForward} --pid %t/sandbox-%i/pasta.pid"
