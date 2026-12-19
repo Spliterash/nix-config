@@ -5,7 +5,12 @@
   ...
 }:
 {
-  environment.systemPackages = [ (pkgs.sandbox.app pkgs.ayugram-desktop) ];
+  environment.systemPackages = [
+    (pkgs.sandbox.app {
+      app.package = pkgs.ayugram-desktop;
+      mounts.readWrite = [ "$HOME/Downloads/AyuGram Desktop" ];
+    })
+  ];
 
   home-manager.users.${username} = {
     xdg.configFile."wireplumber/wireplumber.conf.d/10-ayugram-volume.conf".text = builtins.toJSON {

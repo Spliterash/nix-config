@@ -1,8 +1,11 @@
 """Проверки на хосте и в песочнице. Запуск через check.sh."""
 
+import contextlib
 import json
 import os
+import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -27,10 +30,26 @@ def systemctl(*args):
 
 
 def isolation(probe):
+    legacy_tmp = Path(f"/tmp/app/{APP_ID}")
+    shutil.rmtree(legacy_tmp, ignore_errors=True)
     # Достаточно слушать порт. Раздавать файлы по HTTP не нужно.
-    with socket.create_server(("", 0)) as tcp, socket.socket(socket.AF_UNIX) as unix:
+    runtime_root = Path(os.environ["XDG_RUNTIME_DIR"])
+    with contextlib.ExitStack() as stack:
+        tcp = stack.enter_context(socket.create_server(("", 0)))
+        unix = stack.enter_context(socket.socket(socket.AF_UNIX))
         unix.bind("\0sandbox-probe-host")
         unix.listen()
+
+        host_tmp = stack.enter_context(tempfile.NamedTemporaryFile(dir="/tmp"))
+        fake_sockets = [
+            runtime_root / f"pipewire-probe-{os.getpid()}-manager",
+            runtime_root / f"wayland-probe-{os.getpid()}",
+        ]
+        for sock_path in fake_sockets:
+            sock = stack.enter_context(socket.socket(socket.AF_UNIX))
+            sock.bind(str(sock_path))
+            stack.callback(sock_path.unlink, missing_ok=True)
+
         devices = json.loads(subprocess.check_output(["ip", "-j", "-4", "addr"]))
         addresses = {addr["local"] for dev in devices for addr in dev["addr_info"]}
         env = dict(
@@ -39,18 +58,28 @@ def isolation(probe):
             SANDBOX_PROBE_PORT=str(tcp.getsockname()[1]),
             SANDBOX_PROBE_ADDRS=" ".join(sorted(addresses)),
             SANDBOX_PROBE_DRI="1" if Path("/dev/dri").is_dir() else "0",
+            SANDBOX_PROBE_HIDDEN=" ".join([host_tmp.name, *(str(p) for p in fake_sockets)]),
         )
         subprocess.run([probe], env=env, check=True, timeout=90)
 
     owner = Path.home() / ".bwrapper/probe/local/share/probe-owner"
     check(owner.stat().st_uid == os.getuid(), "владелец файла на хосте")
+    check(not Path(f"/tmp/app/{APP_ID}").exists(), "нет /tmp/app/<id> на хосте")
+    sandbox_runtime = runtime_root / f"sandbox-{APP_ID}"
+    check(stat.S_IMODE(sandbox_runtime.stat().st_mode) == 0o700, "права 0700 на runtime-каталог")
+    check(stat.S_IMODE((sandbox_runtime / "tmp").stat().st_mode) == 0o700, "права 0700 на /tmp песочницы")
 
 
 def peer():
+    instance = ""
+    for line in Path("/.flatpak-info").read_text().splitlines():
+        if line.startswith("instance-id = "):
+            instance = line.split("=", 1)[1].strip()
+            break
     with socket.create_server(("127.0.0.1", 0)) as tcp, socket.socket(socket.AF_UNIX) as unix:
         unix.bind("\0sandbox-probe-peer")
         unix.listen()
-        print(tcp.getsockname()[1], flush=True)
+        print(f"{tcp.getsockname()[1]} {instance} {os.readlink('/proc/self/ns/pid')}", flush=True)
         for listener in (unix, tcp, unix):
             with listener.accept()[0] as client:
                 client.sendall(os.readlink("/proc/self/ns/net").encode())
@@ -71,8 +100,17 @@ def concurrent_launches(probe):
             ["timeout", "90", probe, "python3", "-", "peer"], stdin=script, stdout=subprocess.PIPE, text=True
         )
     namespace = run("readlink", "/proc/self/ns/net")
-    port = first.stdout.readline().strip()
+    port, instance, peer_pidns = first.stdout.readline().strip().split()
     check(port.isdecimal() and namespace, "два параллельных запуска")
+    instance_dir = Path(os.environ["XDG_RUNTIME_DIR"]) / ".flatpak" / instance
+    bwrap_info = json.loads((instance_dir / "bwrapinfo.json").read_text())
+    child_pid = bwrap_info["child-pid"]
+    check(
+        child_pid > 1
+        and os.readlink(f"/proc/{child_pid}/ns/pid") == peer_pidns
+        and peer_pidns != os.readlink("/proc/self/ns/pid"),
+        "реальный bwrapinfo.json и PID namespace",
+    )
     abstract = "ABSTRACT-CONNECT:sandbox-probe-peer"
     check(run("socat", "-", abstract) == namespace, "общий netns и абстрактный сокет")
     check(run("socat", "-", f"TCP4:127.0.0.1:{port}") == namespace, "общий loopback")
@@ -88,6 +126,7 @@ def concurrent_launches(probe):
     systemctl("is-active", "--quiet", PASTA)
     check(run("socat", "-", abstract) == namespace, "тот же netns после перезапуска pasta")
     check(first.wait(timeout=20) == 0, "D-Bus и интернет первой копии после выхода второй")
+    check(not instance_dir.exists(), "очистка .flatpak/<instance> после выхода")
 
 
 def portal():

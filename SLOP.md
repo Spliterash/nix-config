@@ -215,8 +215,26 @@ Compose — `podman-compose`. Конфиг: `common/system/podman.nix`.
 
 AyuGram и Discord Phoenix запускаются через [nix-bwrapper](common/system/sandbox/default.nix).
 Весь профиль `~/.bwrapper/<профиль>` сохраняется в `/persistent`, включая `cache`.
-Приложение видит свои `config`, `local` и `cache` как `~/.config`, `~/.local` и `~/.cache`.
+Приложение видит свои `config`, `local` и `cache` как `~/.config`, `~/.local` и `~/.cache`
+через симлинки на реальные пути `~/.bwrapper/<профиль>/{config,local,cache}` — так
+порталы (`OpenFile` / `OpenDirectory`) видят совпадающий с хостом путь по файловому
+дескриптору. Приватный `/tmp` приложения лежит в `$XDG_RUNTIME_DIR/sandbox-<id>/tmp`
+(`0700`), а из сокетов пробрасываются только активный `$WAYLAND_DISPLAY`, `pulse/native`
+и клиентский `pipewire-0` (без `pipewire-0-manager`).
 Для передачи файлов работают перетаскивание и системный диалог выбора.
+У AyuGram есть доступ на чтение и запись к `~/Downloads/AyuGram Desktop`.
+Путь внутри песочницы совпадает с путём в Dolphin. Остальные файлы в
+`~/Downloads` скрыты.
+
+Для новых загрузок выбери в AyuGram папку по умолчанию. Файлы, скачанные
+до подключения папки, могут остаться в
+`~/.bwrapper/ayugram/local/share/AyuGramDesktop/tdata/temp_data` и продолжают
+открываться из чата.
+
+Чтобы перенести старые загрузки в `~/Downloads/AyuGram Desktop`, полностью
+закрой AyuGram и выполни `bash ~/config/common/system/telegram/restore-downloads.sh`.
+Скрипт сохраняет время изменения, добавляет номер при совпадении имён и оставляет
+в `temp_data` ссылки на перенесённые файлы для открытия из чата.
 
 | Приложение | Профиль | ID для systemd | `process_name` в TUN |
 |---|---|---|---|
@@ -256,6 +274,8 @@ environment.systemPackages = [ (pkgs.sandbox.app pkgs.ayugram-desktop) ];
   может записать нерабочий `flatpak run …`.
 - X11 выключен. Для приложения без Wayland можно включить `sockets.x11 = true`
   и запускать одну копию из-за общего сокета xwayland-satellite.
+- Вложенные user namespaces отключены по умолчанию. Для Electron/Chromium-приложений,
+  которым нужен собственный sandbox, включи `fhsenv.opts.allowNestedUserNamespaces = true`.
 
 ### Сеть и диагностика
 

@@ -42,11 +42,12 @@ let
           systemctl --user start "$net"
 
           # Запущенный держатель сети переживает switch. Обе ссылки готовим
-          # здесь, используя его текущий PID и пакет из нового поколения.
+          # атомарно, используя его текущий PID и пакет из нового поколения.
           pid=$(systemctl --user show --property=MainPID --value "$net")
           mkdir -p "$runtime"
-          ln -sfnT "/proc/$pid/ns" "$runtime/ns"
-          ln -sfnT "$1" "$runtime/pasta"
+          chmod 700 "$runtime"
+          ln -s "/proc/$pid/ns" "$runtime/.ns.$$" && mv -Tf "$runtime/.ns.$$" "$runtime/ns"
+          ln -s "$1" "$runtime/.pasta.$$" && mv -Tf "$runtime/.pasta.$$" "$runtime/pasta"
           shift
           systemctl --user start "sandbox-pasta@$id.service"
 
@@ -57,33 +58,160 @@ let
         '';
       };
 
+      # Подгоняем пресет desktop из nix-bwrapper под нашу модель изоляции:
+      # 1. Каталоги профиля монтируем по их реальному пути хоста, а на ~/.config,
+      #    ~/.local и ~/.cache ставим симлинки — так xdg-desktop-portal (OpenFile /
+      #    OpenDirectory) видит совпадающий с хостом путь через /proc/self/fd/N.
+      # 2. Убираем лишний org.freedesktop.portal.Flatpak (flatpak-spawn), фиктивные
+      #    имена интерфейсов из session talks и сессионные имена из system talks.
+      desktopPreset =
+        { config, lib, ... }@args:
+        let
+          desktop = pkgs.bwrapperPresets.desktop args;
+          sandboxDirs = desktop.config.mounts.sandbox;
+          hostPath = e: "$HOME/.bwrapper/${config.app.bwrapPath}/${e.name}";
+          droppedSessionTalks = [
+            "org.freedesktop.portal.Flatpak"
+            "org.freedesktop.portal.Notifications"
+            "org.freedesktop.portal.FileChooser"
+          ];
+        in
+        desktop
+        // {
+          config = lib.mkMerge [
+            (
+              desktop.config
+              // {
+                dbus = desktop.config.dbus // {
+                  session = desktop.config.dbus.session // {
+                    talks = lib.subtractLists droppedSessionTalks desktop.config.dbus.session.talks;
+                  };
+                  system = desktop.config.dbus.system // {
+                    talks = [ ];
+                  };
+                };
+                mounts = desktop.config.mounts // {
+                  sandbox = map (e: {
+                    inherit (e) name;
+                    path = hostPath e;
+                  }) sandboxDirs;
+                };
+              }
+            )
+            {
+              fhsenv.bwrap.additionalArgs = lib.mkBefore (
+                map (e: ''--symlink "${hostPath e}" "${e.path}"'') sandboxDirs
+              );
+            }
+          ];
+        };
+
       # nix-bwrapper пересоздаёт сокеты D-Bus и .flatpak-info на каждом старте.
       # Держим блокировку до монтирования этих файлов внутри bwrap.
       flock = lib.getExe' pkgs.util-linux "flock";
-      preset = { config, ... }: {
-        imports = [ pkgs.bwrapperPresets.desktop ];
-        script.preCmds.stage1 = lib.mkBefore ''
-          exec 9>"$XDG_RUNTIME_DIR/sandbox-$SANDBOX_APP_ID/launch.lock" || exit 1
-          ${flock} 9 || exit 1
-        '';
-        app.addPkgs = [ (pkgs.writeTextDir "etc/resolv.conf" "nameserver ${dnsForward}\n") ];
-        dbus.session.owns = [
-          config.app.id
-          "${config.app.id}.*"
-        ];
-        sockets.x11 = lib.mkOverride 900 false; # сильнее mkDefault пресета, слабее настроек приложения
-        mounts.read = [
-          "$HOME/.config/kdeglobals"
-          "$HOME/.config/kdedefaults"
-        ];
-        fhsenv = {
-          performDesktopPostInstall = false;
-          bwrap.additionalArgs = [
-            "--dev /dev"
-            "--dev-bind-try /dev/dri /dev/dri"
+      preset =
+        { config, ... }:
+        let
+          shared =
+            lib.optional (!config.fhsenv.opts.unshareNet) "network"
+            ++ lib.optional (!config.fhsenv.opts.unshareIpc) "ipc";
+          sockets =
+            lib.optional config.sockets.wayland "wayland"
+            ++ lib.optional config.sockets.x11 "x11"
+            ++ lib.optional config.sockets.pulseaudio "pulseaudio"
+            ++ lib.optional config.sockets.cups "cups";
+          filesystems = lib.optional config.sockets.pipewire "xdg-run/pipewire-0";
+          contextLines =
+            lib.optional (shared != [ ]) "shared=${lib.concatStringsSep ";" shared};"
+            ++ lib.optional (sockets != [ ]) "sockets=${lib.concatStringsSep ";" sockets};"
+            ++ lib.optional (filesystems != [ ]) "filesystems=${lib.concatStringsSep ";" filesystems};";
+          runtimeDir = "$XDG_RUNTIME_DIR/sandbox-$SANDBOX_APP_ID";
+          # nix-bwrapper пробрасывает все $XDG_RUNTIME_DIR/wayland-* (включая .lock
+          # и сокеты других композиторов), а при sockets.x11=true вызывает
+          # xwayland-satellite в stage2, когда wayland_binds ещё пуст.
+          waylandBindCmd = ''
+            wayland_binds=()
+            if [[ -n ''${WAYLAND_DISPLAY:-} ]]; then
+              wayland_socket=$WAYLAND_DISPLAY
+              [[ $wayland_socket == /* ]] || wayland_socket="$XDG_RUNTIME_DIR/$wayland_socket"
+              [[ ! -S $wayland_socket ]] || wayland_binds=(--ro-bind "$wayland_socket" "$wayland_socket")
+            fi
+          '';
+        in
+        {
+          imports = [ desktopPreset ];
+          script.preCmds = {
+            stage1 = lib.mkMerge [
+              (lib.mkBefore ''
+                exec 9>"${runtimeDir}/launch.lock" || exit 1
+                ${flock} 9 || exit 1
+              '')
+              (lib.mkIf (!config.mounts.privateTmp) ''
+                mkdir -p "${runtimeDir}/tmp" && chmod 700 "${runtimeDir}/tmp" || exit 1
+              '')
+              # nix-bwrapper пишет фейковый instance-id = 0 (child-pid: 1) и не заполняет
+              # [Context]. Задаём уникальный instance-id на экземпляр, пишем [Context],
+              # а реальный bwrapinfo.json заполнит сам bwrap через --info-fd.
+              (lib.mkIf config.flatpak.enable (
+                lib.mkAfter ''
+                  sandbox_instance="$$"
+                  mkdir -p "$XDG_RUNTIME_DIR/.flatpak/$sandbox_instance" && chmod 700 "$XDG_RUNTIME_DIR/.flatpak/$sandbox_instance" || exit 1
+                  trap 'rm -rf "$XDG_RUNTIME_DIR/.flatpak/$sandbox_instance"; trap - SIGTERM && kill $(jobs -p) 2>/dev/null' SIGINT SIGTERM EXIT
+                  printf '%s\n' \
+                    "[Application]" \
+                    "name=${config.app.id}" \
+                    "" \
+                    "[Instance]" \
+                    "instance-id = $sandbox_instance" \
+                    "system-bus-proxy = true" \
+                    "session-bus-proxy = true" \
+                    ${
+                      lib.optionalString (contextLines != [ ]) ''"" "[Context]" ${lib.escapeShellArgs contextLines}''
+                    } \
+                    > "$HOME/.bwrapper/${config.app.bwrapPath}/.flatpak-info" || exit 1
+                ''
+              ))
+            ];
+            stage2 = lib.mkIf config.sockets.x11 (lib.mkBefore waylandBindCmd);
+            stage4 = lib.mkMerge [
+              (lib.mkIf config.flatpak.enable ''
+                exec {bwrap_info_fd}>"$XDG_RUNTIME_DIR/.flatpak/$sandbox_instance/bwrapinfo.json" || exit 1
+              '')
+              (lib.mkIf config.sockets.wayland waylandBindCmd)
+              # nix-bwrapper пробрасывает все $XDG_RUNTIME_DIR/pipewire-*, включая
+              # привилегированный pipewire-0-manager и .lock. Оставляем только pipewire-0.
+              (lib.mkIf config.sockets.pipewire ''
+                pipewire_binds=()
+                [[ ! -S "$XDG_RUNTIME_DIR/pipewire-0" ]] || pipewire_binds=(--ro-bind "$XDG_RUNTIME_DIR/pipewire-0" "$XDG_RUNTIME_DIR/pipewire-0")
+              '')
+            ];
+          };
+          app.addPkgs = [ (pkgs.writeTextDir "etc/resolv.conf" "nameserver ${dnsForward}\n") ];
+          dbus.session.owns = [
+            config.app.id
+            "${config.app.id}.*"
           ];
+          sockets.x11 = lib.mkOverride 900 false; # сильнее mkDefault пресета, слабее настроек приложения
+          mounts = {
+            # Вместо общего /tmp/app/<id> держим /tmp приложения внутри $XDG_RUNTIME_DIR (0700).
+            privateTmp = lib.mkDefault false;
+            read = [
+              "$HOME/.config/kdeglobals"
+              "$HOME/.config/kdedefaults"
+            ];
+          };
+          fhsenv = {
+            performDesktopPostInstall = false;
+            # Вложенные userns нужны только Electron/Chromium-приложениям (включать явно).
+            opts.allowNestedUserNamespaces = lib.mkOverride 900 false;
+            bwrap.additionalArgs = [
+              "--dev /dev"
+              "--dev-bind-try /dev/dri /dev/dri"
+            ]
+            ++ lib.optional (!config.mounts.privateTmp) ''--bind "${runtimeDir}/tmp" /tmp''
+            ++ lib.optional config.flatpak.enable ''--info-fd "$bwrap_info_fd"'';
+          };
         };
-      };
 
       # У buildFHSEnv точкой входа служит runScript. Делаем его доступным
       # по имени из Exec, убирая свой каталог из PATH во избежание рекурсии.
@@ -159,6 +287,7 @@ let
           socat
           iproute2
           systemd
+          util-linux
           wayland-utils
           (python3.withPackages (p: [ p.dbus-python ]))
         ];
@@ -193,6 +322,7 @@ in
         Type = "notify";
         NotifyAccess = "all";
         RuntimeDirectory = "sandbox-%i";
+        RuntimeDirectoryMode = "0700";
         ExecStart = "${pkgs.util-linux}/bin/unshare --user --map-current-user --net --keep-caps -- ${netns}";
       };
     };

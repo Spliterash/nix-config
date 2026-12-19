@@ -7,7 +7,12 @@
 ## ADDED Requirements
 
 ### Requirement: Домашний каталог скрыт, данные приложения в своей папке
-Приложение в песочнице SHALL видеть вместо домашнего каталога только свои `~/.config`, `~/.local` и `~/.cache`, которые на хосте лежат в `~/.bwrapper/<app>/{config,local,cache}`, и SHALL NOT видеть остальные файлы домашнего каталога и сокеты из `$XDG_RUNTIME_DIR` хоста (ssh-agent, gpg-agent, podman, KeePassXC).
+Приложение в песочнице SHALL видеть свои `~/.config`, `~/.local` и `~/.cache`, которые на хосте лежат в `~/.bwrapper/<app>/{config,local,cache}`. AyuGram дополнительно SHALL иметь доступ на чтение и запись к `~/Downloads/AyuGram Desktop`. Приложения SHALL NOT видеть остальные файлы домашнего каталога и сокеты из `$XDG_RUNTIME_DIR` хоста (ssh-agent, gpg-agent, podman, KeePassXC).
+
+#### Scenario: Загрузки AyuGram доступны в Dolphin
+- **WHEN** пользователь скачивает файл в папку по умолчанию в AyuGram
+- **THEN** файл появляется в `~/Downloads/AyuGram Desktop` на хосте, открывается по клику и выделяется в Dolphin по команде «Показать в папке»
+- **AND** соседние файлы и каталоги хоста в `~/Downloads` остаются скрыты от AyuGram
 
 #### Scenario: Чужие файлы не видны
 - **WHEN** код внутри песочницы читает `~/.ssh`, `~/Sync` или `$XDG_RUNTIME_DIR/gnupg`

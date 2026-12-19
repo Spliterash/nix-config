@@ -36,9 +36,23 @@ Impermanence сохраняет `~/.bwrapper` целиком в `/persistent`. �
 
 ### Порталы и одновременные запуски
 
-nix-bwrapper создаёт `/.flatpak-info` для приложения и прокси D-Bus. Внутри доступна
-только часть портала документов для данного ID. Перетаскивание использует FileTransfer,
-выбор файлов — FileChooser, демонстрация экрана — ScreenCast.
+nix-bwrapper создаёт `/.flatpak-info` для приложения и прокси D-Bus, а наш пресет
+перезаписывает его с уникальным `instance-id` на экземпляр и секцией `[Context]` по
+реально включённым сокетам и сети; реальный `bwrapinfo.json` (`child-pid` и PID
+namespace) записывает сам `bwrap` через `--info-fd` с очисткой при выходе. Каталоги
+профиля (`config`, `local`, `cache`) монтируются по своим реальным путям хоста
+(`~/.bwrapper/<профиль>/{config,local,cache}`), а `~/.config`, `~/.local` и `~/.cache`
+внутри песочницы ведут на них симлинками — так `xdg-desktop-portal` (`OpenFile` /
+`OpenDirectory`) получает совпадающий с хостом путь через `/proc/self/fd`.
+
+Внутри доступна только часть портала документов для данного ID. Перетаскивание
+использует FileTransfer, выбор файлов — FileChooser, демонстрация экрана — ScreenCast.
+Из прокси D-Bus убраны лишний `org.freedesktop.portal.Flatpak` и сессионные имена на
+системной шине. Из сокетов пробрасываются только активный `$WAYLAND_DISPLAY` (в том
+числе до запуска `xwayland-satellite` при `sockets.x11 = true`) и клиентский
+`pipewire-0` (без `pipewire-0-manager` и `.lock`). Вложенные user namespaces отключены
+по умолчанию. Приватный `/tmp` приложения хранится в `$XDG_RUNTIME_DIR/sandbox-<id>/tmp`
+с правами `0700` вместо общего `/tmp/app/<id>`.
 
 При каждом запуске nix-bwrapper пересоздаёт файлы сокетов D-Bus и `.flatpak-info`.
 Если первая копия смонтирует сокет второй, она потеряет доступ к порталам после
